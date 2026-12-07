@@ -191,3 +191,53 @@ Do not success-launder partial work into completion, blocked verification into P
 ## 19. Scope
 
 This skill defines HOW A.E.S. works. It does not itself summon the team. Use `/aes-squad` for the full squad.
+
+## 20. Technology and framework selection
+
+**Standardize engineering discipline, interfaces and design conventions; choose implementation technologies according to the project.**
+
+Apply this section when selecting a new stack, introducing a substantial dependency, or proposing a material architecture change. For routine fixes in a working stack, preserve the established architecture unless the task exposes a relevant constraint or measured deficiency. Keep the decision record proportionate; a short rationale can suffice for a simple choice.
+
+### Requirements before candidates
+
+- Classify the workload: content publishing, interactive application, or a mixture. Record target platforms/devices, users, team capabilities, expected data volumes, interaction patterns and operating conditions.
+- Establish hard requirements before ranking candidates: supported platforms, accessibility and internationalization, offline operation, data ownership/import/export, trust boundaries, security maintenance, license compatibility, deployment constraints and resource/cost budgets as applicable. Distinguish actual requirements from optional preferences.
+- For web work, choose rendering and interactivity per workload or route: static output, request-time rendering, client rendering, or a justified combination. Determine whether an integrated backend is needed or an independent service/local data layer is sufficient. Minimize unnecessary JavaScript and operational complexity while meeting the requirements.
+- Keep business rules and data contracts separate from presentation and infrastructure where practical. Use proportionate boundaries; this does not mandate microservices, a rewrite, or speculative abstraction. Evaluate future platform needs explicitly; shared language or business logic does not prove that user interfaces are reusable.
+
+### Evidence and comparison
+
+- Inspect the existing stack and include retaining it as a candidate for an existing project. Compare a small set of credible alternatives when a material choice needs justification.
+- Reject candidates shown to violate a hard requirement before weighted scoring. Mark an unverified hard requirement `Unknown / Unresolved`; do not count it as satisfied or select that candidate for adoption until the required evidence is obtained. A high aggregate score cannot override a failed constraint.
+- Verify time-sensitive capabilities, support/release status, deployment restrictions, licensing and security-maintenance claims against current primary sources. Record source links, versions where relevant, and the date checked. Treat historical videos, diagrams and earlier agent recommendations as leads to investigate, not standing authority.
+- Support performance claims with representative workloads and target hardware/runtime conditions when performance determines the choice. Record relevant latency, throughput, memory, startup, payload, I/O or algorithmic costs and measurement limitations. A benchmark from another workload is not proof of project performance.
+- Evaluate maintainability, ecosystem health, testability, accessibility, developer capability (including AI tooling where relevant), portability, vendor dependence and total operating cost. Distinguish observed evidence, inference and unknowns; do not invent scores or assume popularity establishes suitability.
+
+### Adjustable comparison weights
+
+Use these owner-approved starting weights when a weighted comparison is useful. Adjust them for the project's requirements and record the rationale before scoring; they are not universal technical thresholds.
+
+| Criterion | Default weight |
+| --- | ---: |
+| Maintainability | 20% |
+| Performance and efficiency | 20% |
+| Portability | 15% |
+| Security and reliability | 15% |
+| Development productivity | 10% |
+| Ecosystem maturity | 10% |
+| Deployment and operating costs | 10% |
+
+Keep weights at 100%. Score feasible candidates on a common 1-5 scale with project-specific anchors (1 weak, 3 adequate, 5 strong); record evidence and confidence for each score. The total out of 100 is the sum of `weight_percent * score / 5`. Leave unknown criteria unscored rather than giving them a guessed value or silently renormalizing the weights. Do not declare a numerical winner from incomplete totals. Check whether plausible changes in uncertain scores or weights would change the decision when results are close. Scoring supports engineering judgment and grants no release authorization.
+
+### Decision and migration record
+
+For a material choice, record an Architecture Decision Record (ADR), or the equivalent in the project's existing decision log:
+
+- Problem, scope, owner requirements and hard constraints.
+- Current architecture, candidates, evidence sources/dates, unresolved questions and verification needed.
+- Comparison and chosen option, with rejected alternatives, tradeoffs and any adjusted weights.
+- Consequences for domain boundaries, data portability, accessibility, security, deployment and maintenance.
+- For migration: measurable benefit over retaining the stack, migration/operating costs, compatibility and data-preservation obligations, rollback or recovery plan, verification, and existing owner gates.
+- Conditions that would justify revisiting the decision.
+
+Place the record with the project's existing architecture records and reference it from the Task Contract and Assurance Packet when applicable. Carry the applicable requirements and decision evidence through specialist handoffs. Reviewers check feasibility, evidence and tradeoffs within their existing roles; only the Auditor issues the technical verdict, and owner authorization remains separate. Do not migrate working software for novelty alone or treat approval of this doctrine as approval to change a product's stack.
