@@ -1,0 +1,11 @@
+{
+  "run_id": "synthetic-demo",
+  "revision": 1,
+  "mode": "synthetic",
+  "sealed_stages": [],
+  "specialist_attempts_reserved": 0,
+  "next_stage": "analyst",
+  "release_authorized": false,
+  "dispatch_permitted_by_this_prototype": false,
+  "action": "PREPARE_NEXT_STAGE"
+}

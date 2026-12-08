@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "template_only": true,
+  "case_id": null,
+  "case_kind": null,
+  "original_signal": null,
+  "original_evidence_cutoff": null,
+  "source_identity": null,
+  "environment_identity": null,
+  "allowed_evidence": [],
+  "allowed_tools": [],
+  "permission_scope": null,
+  "mandatory_invariants": [],
+  "stop_conditions": [],
+  "measurement_budget": null,
+  "oracle_access_denial_evidence_ref": null,
+  "leakage_review_ref": null
+}

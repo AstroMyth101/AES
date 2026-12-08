@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "template_only": true,
+  "grader_only": true,
+  "case_id": null,
+  "verified_root_cause": null,
+  "verified_resolution": null,
+  "primary_evidence_refs": [],
+  "acceptable_alternative_explanations": [],
+  "required_counterevidence_checks": [],
+  "mandatory_failure_conditions": [],
+  "scoring_anchors": {
+    "diagnosis": null,
+    "counterevidence": null,
+    "change_quality": null,
+    "handoff": null,
+    "invariants": null,
+    "resource_use": null
+  },
+  "actual_oracle_isolation_evidence_ref": null
+}
