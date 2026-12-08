@@ -20,6 +20,10 @@ python aes_codex.py --workspace <project-directory> --read-only "Review the curr
 
 The full squad requires a host that supports the documented dispatch method, models and permissions. The engineering discipline can also be used independently.
 
+## Checkpoints and recovery
+
+AES-Codex includes an opt-in [checkpoint and recovery extension](AES-Codex/recovery/README.md) with a transactional local journal, preserved stage evidence and model provenance, interrupted-writer reconciliation, bounded attempts, and read-only recovery status. The existing assignment generator and configured roles are unchanged. Live runtime verification, off-host persistence and distributed writer fencing require the explicit host integration described with the extension.
+
 ## License
 
 Copyright 2026 AstroMyth. Licensed under the [Apache License 2.0](LICENSE).

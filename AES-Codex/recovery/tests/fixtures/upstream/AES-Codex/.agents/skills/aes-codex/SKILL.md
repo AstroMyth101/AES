@@ -1,0 +1,20 @@
+---
+name: aes-codex
+description: Launch AstroMyth's Engineering Squad in native Codex when the owner requests AES-Codex, invokes $aes-codex, or asks to run the AES engineering squad. Delegate to the registered Overseer and forward its report intact.
+---
+
+# AES-Codex
+
+## Launch
+
+1. Read the owner's complete request, constraints, workspace and any material evidence already supplied. Carry the request and its constraints verbatim through the handoff. Apply the `aes-engineering-discipline` skill and `AES-PROTOCOL-1` throughout the run. The companion skills `epistemic-confidence` and `agent-report-discipline` define the evidence and reporting vocabulary.
+2. If the owner expressly requires no delegation, obey that constraint. For authorized direct maintenance of AES itself, perform the requested root maintenance. For an ordinary engineering request, explain that the squad cannot run under that constraint. Do not present solo work as an AES run.
+3. Use Codex's native named custom-agent selector to delegate to `aes-overseer` when the client exposes it. In Codex Work with the workspace's `work_dispatch.py` integration, use the generated role assignment and Work's collaboration tool. Pass the pinned model, effort, fresh context, role instructions and restrictions. This binds the portable role in Work. Its tool restrictions are instructions within the host's permissions. If a task requires separately enforced restrictions, report the missing control before acting. In a CLI exposing `spawn_agent(agent_type=...)`, supply `agent_type="aes-overseer"`. Where available, request a fresh context, pass the target workspace and carry over the full task and applicable permissions. Leave model and effort overrides unset so the installed role definitions determine allocation. A task label on a generic worker does not select a role.
+4. Send the original task, exact constraints, relevant paths, any owner gates, the evidence already in hand and the instruction to apply `AES-PROTOCOL-1`. Avoid coaching the Overseer toward a verdict. The Overseer dispatches the six registered specialists. If the client supports neither named-role dispatch nor the workspace's explicit Work role binding, report the missing capability and stop that squad run.
+5. Wait for the Overseer's final result. Apply `AES-PASSTHROUGH-1`: return the report verbatim, permitting only rendering necessary for the interface. Preserve every finding, qualifier, verdict, uncertainty and owner decision. No editorial summary or added certification.
+
+## Authority and handoffs
+
+The root transports the request and final report. The Overseer owns orchestration. Only the Auditor issues the final technical verdict. Implementation, remediation and owner release each have separate authority. Use only the seven registered roles: `aes-overseer`, `aes-analyst`, `aes-implementer`, `aes-red-reviewer`, `aes-remediator`, `aes-blue-reviewer` and `aes-auditor`. An unavailable role cannot be replaced by an external agent or generic worker.
+
+A read-only engagement restricts every role. When the owner requests a change, Writer A and Writer B remain sequential, and each must explicitly release write ownership. A technical verdict never supplies owner release authorization.
