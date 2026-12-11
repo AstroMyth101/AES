@@ -1,7 +1,7 @@
 # AES-Codex checkpoint and recovery extension
 
-Status: owner-approved reference extension, applied 2026-12-08. Host integration
-is explicit and remains separate from the unchanged AES assignment generator.
+Status: owner-approved reference extension; AES-PROTOCOL-2 applied 2026-12-11.
+Host integration remains explicit and separate from the assignment transport.
 
 ## Available capabilities
 
@@ -87,10 +87,37 @@ silently continue while claiming durability.
 
 ## Preserved assurance and quota rules
 
-The extension keeps Analyst → Implementer → Red → Remediator #1 → Blue #1 →
-optional Remediator #2/Blue #2 → Auditor. Zero findings still require the first
-Remediator and Blue stages. Missing mandatory evidence blocks positive audit
-acceptance, and owner release remains separate.
+A new run defaults to AES-PROTOCOL-2. Pass the protocol from `load_bundle`
+when opening a new run for an explicitly pinned bundle. The journal binds the
+original request, contracts, evidence and roster; a version selector never
+updates an already-running journal.
+
+V2 routing: Analyst → Implementer → Red → authorized actionable repair if
+needed → independent Blue → Auditor, with fresh Blue after each actual repair.
+After clean Red, `blue_initial` can discover a blocker and still reach
+`remediator_1` then `remediator_2` if the contract permits. A skipped stage
+records a reason and consumes no specialist attempt, ownership, or cycle.
+Cycle accounting counts distinct numbered stages with a confirmed started child;
+retrying the same reconciled stage is another attempt, not a new cycle. A
+reservation without a verified start is not proof of a cycle and cannot be
+blindly retried. `plan` exposes these distinctions. Auditor requires sealed Red,
+at least one sealed independent Blue and a sealed Blue after each started repair.
+Owner release remains separate.
+
+Stored records without a protocol marker are legacy V1. Keep their immutable
+receipts and route unchanged (including the original first Remediator stage);
+do not relabel an old run, convert its stages, or reuse its evidence under
+changed bundle context. To use V2 on subsequent work, start a separately
+authorized run using the new bundle. SQLite schema and historical hashes are
+unchanged.
+
+Contract V2 adds `assurance_pathway`, `risk_rationale`, `completion_criteria`
+(C-* condition plus linked V-* IDs), `resource_budget` (attempts, per-stage
+attempts, elapsed seconds, actual remediation cycles, and compute scope), and
+`escalation_conditions`. The reference journal enforces the smaller of host and
+contract attempt caps, elapsed ceiling, and cycle cap. The host enforces
+provider/token/cost scopes and recognizes escalation facts. Missing mandatory
+evidence or exhausted resources never become an audit pass.
 
 Defaults: 10 specialist reservations per run, 2 attempts per stage, and retry
 delay starting at 60 seconds with exponential growth capped at 3,600 seconds.
@@ -104,20 +131,14 @@ Operational Git-aware snapshots and real old-writer exclusion belong to the host
 
 ## Evidence and adoption record
 
-The owner approved the proposal and directed application without further tests.
-The original 49-test synthetic run is retained under evidence/ with its source
-hashes; it was not rerun during application. The two reference Python modules,
-test runner and existing synthetic test sources were copied unchanged.
+The original 49-test synthetic run remains under `evidence/test-summary.json`
+and `evidence/test-results.txt` with its historical hashes. Current V2 evidence
+is separately named `evidence/protocol-2-test-summary.json` and
+`evidence/protocol-2-test-results.txt`. It exercises V1 compatibility and V2
+routing, contracts and bounds. None of these results prove live host dispatch,
+off-host restore, production fencing or independent agent certification.
 
-The historical run exercised process interruption, duplicate delivery,
-concurrency, ownership, provenance, permissions, budgets, stage obligations,
-corruption and quarantined export on Python 3.12.16 / SQLite 3.53.1 / Linux.
-It is not evidence of live Codex allocation, off-host restore, production fencing,
-or independent AES Red/Blue/Auditor certification.
-
-The existing tests and pinned fixtures remain available for a future authorized
-test task. Do not run them merely because a recovery command is requested. If
-testing is later authorized, run the following from this recovery directory:
+To rerun the synthetic suite without launching agents:
 
 ~~~sh
 python3 -B run_checks.py

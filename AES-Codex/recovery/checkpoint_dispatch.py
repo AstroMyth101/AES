@@ -7,11 +7,13 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 from pathlib import Path
 import sqlite3
 import sys
 
-from aes_recovery import Journal, RecoveryError, STAGES, canonical, digest, object_digest, require
+from aes_recovery import (Journal, RecoveryError, STAGES, LEGACY_PROTOCOL, PROTOCOL,
+                          canonical, digest, object_digest, require)
 
 PINNED_COMMIT = "264d1d27883ba07682b99124181bcf2527e63a0b"
 PINNED_DISPATCH_GIT_BLOB = "6d5614f52268bb4b5336afddb7af5c8ce127aed8"
@@ -47,8 +49,12 @@ def load_bundle(bundle):
     exec(compile(raw, str(dispatcher), "exec"), module.__dict__)
     roster = {name: module.role_assignment(name) for name in module.ROLES}
     doctrine = (bundle / ".agents/skills/aes-engineering-discipline/SKILL.md").read_text()
+    protocols = re.findall(r"(?m)^Protocol: `(AES-PROTOCOL-[0-9]+)`[ \t]*$", doctrine)
+    require(len(protocols) == 1 and protocols[0] in {LEGACY_PROTOCOL, PROTOCOL},
+            "unrecognized bundled protocol")
     return {"roster": roster, "doctrine": doctrine, "sha256": object_digest(manifest),
-            "manifest": manifest, "source_commit": PINNED_COMMIT}
+            "manifest": manifest, "protocol": protocols[0],
+            "source_commit": PINNED_COMMIT if protocols[0] == LEGACY_PROTOCOL else None}
 
 
 def bound_roster(bundle_record):
@@ -56,7 +62,7 @@ def bound_roster(bundle_record):
     import copy
     roster = copy.deepcopy(bundle_record["roster"])
     for args in roster.values():
-        args["message"] += "\n\nAES-PROTOCOL-1 (pinned source)\n" + bundle_record["doctrine"]
+        args["message"] += f"\n\n{bundle_record['protocol']} (manifest-bound source)\n" + bundle_record["doctrine"]
     return roster
 
 
@@ -78,6 +84,7 @@ def main(argv=None):
             record = load_bundle(args.bundle)
             result = {"bundle_sha256": record["sha256"],
                       "source_commit": record["source_commit"],
+                      "protocol": record["protocol"],
                       "dispatch_permitted_by_this_prototype": False,
                       "spawn_args": record["roster"][args.role]}
         else:

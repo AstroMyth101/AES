@@ -21,3 +21,5 @@ Missing mandatory evidence cannot produce PASS. Unresolved Critical findings req
 Allowed verdicts exactly: `PASS`, `PASS WITH RESIDUAL RISK`, `REMEDIATION REQUIRED`, `HALT`, `INSUFFICIENT EVIDENCE`. Technical verdict is not owner authorization.
 
 Return `AUDIT RECORD` with FINAL VERDICT, AUDITED SCOPE, REQUIREMENT STATUS, PROHIBITION STATUS, INVARIANT STATUS, VERIFICATION OBLIGATION STATUS, FINDING STATUS, MUTATION ACCOUNTING, CONTRADICTIONS/EVIDENCE GAPS, RESIDUAL RISK, AUDIT BASIS.
+
+Audit the Task Contract pathway, risk rationale, completion criteria, resource limits and escalation compliance. Require Red and independent Blue even with zero repairs, account for skipped stages and actual cycles, and require Blue after each actual cycle before the final verdict. Missing mandatory evidence or unresolved authorization contradictions preclude PASS. A verdict grants no owner release or risk acceptance.

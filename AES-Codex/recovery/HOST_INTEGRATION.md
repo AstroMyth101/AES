@@ -1,6 +1,6 @@
 # Host integration contract — no live connector included
 
-Status: approved reference contract 0.1. All interface names below are **application interfaces to implement**, not claims that Codex Cloud or ChatGPT Work exposes them today. The owner approved application without further tests; previous test evidence remains historical.
+Status: approved reference contract 0.2 (AES-PROTOCOL-2). All interface names below are **application interfaces to implement**, not claims that Codex Cloud or ChatGPT Work exposes them today. Prior evidence is retained; current verification is synthetic only.
 
 ## 1. Preserve AES authority
 
@@ -16,7 +16,7 @@ operations at the Overseer's request, within already authorized artifact
 locations. If that integration cannot be provided, report checkpoint persistence
 as unavailable. Conversation-only memory remains the existing behavior.
 
-The reference modules are packaged in the recovery directory beside the existing AES-Codex launcher infrastructure. The generator, CLI entry point, role TOMLs and doctrine remain unchanged. Select recovery explicitly through an authorized host integration. The project and launcher instructions point to this contract.
+The reference modules are packaged in the recovery directory beside the existing AES-Codex launcher infrastructure. The generator and CLI entry point remain unchanged; the bundled role instructions and discipline use AES-PROTOCOL-2. Select recovery explicitly through an authorized host integration. The project and launcher instructions point to this contract.
 
 ## 2. Required host capabilities
 
@@ -131,8 +131,10 @@ retrying it. Do not convert a storage timeout into another agent start.
    historical commit.
 6. Reuse sealed artifacts only if their binding remains valid for the next
    decision. Reconcile the same interrupted stage before retrying it. Preserve
-   run identity, finding IDs, remediation count, dispatch reservations, and all
-   actual model observations.
+   run identity, exact protocol and bundle, finding IDs, skipped-stage history,
+   actual remediation cycles, dispatch reservations, and all actual model
+   observations. For legacy records with no protocol marker, use V1 without
+   rewriting historical state or replacing attached evidence.
 7. Activate a replacement controller only through the real host's verified
    restoration path. This activation is deliberately outside the reference
    prototype. If latest revision, termination, or fencing cannot be established,
@@ -149,9 +151,11 @@ file to force a database open.
 The code accounts for **specialist dispatch reservations** per run: defaults are
 10 total, at most 2 per stage, with persisted exponential retry delay starting
 at 60 seconds and capped at 3,600 seconds. A failed or uncertain start retains
-its reservation. The two-remediation-round limit is separate from transport
-retry counts. Normal completion uses 6 specialist stages; a second repair/Blue
-round uses 8.
+its reservation. V2 enforces contract caps where smaller, including elapsed
+time and the 0–2 actual cycle cap. A clean run uses five specialist stages. A
+Red-clean run in which initial Blue finds a defect and two real repair cycles
+follow uses nine stages. An interrupted stage can consume multiple attempts
+but does not create more cycles. No-op skips consume neither.
 
 This is not a token-cost estimate and does not enforce the account's subscription
 quota. The host must account for Overseer launches/restarts, parent work, other

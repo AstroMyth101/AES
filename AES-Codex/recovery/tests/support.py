@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import tempfile
 
-from aes_recovery import Journal, WRITERS, canonical, digest, object_digest, snapshot_directory
+from aes_recovery import Journal, WRITERS, LEGACY_PROTOCOL, PROTOCOL, canonical, digest, object_digest, snapshot_directory
 from checkpoint_dispatch import load_bundle, bound_roster
 
 FIXTURE = Path(__file__).parent / "fixtures/upstream/AES-Codex"
@@ -12,7 +12,7 @@ SUCCESS_NARRATIVE = "SYNTHETIC IMPLEMENTER SUCCESS NARRATIVE; never prime Red wi
 
 
 class Harness:
-    def __init__(self, **policy):
+    def __init__(self, *, protocol=LEGACY_PROTOCOL, **policy):
         self.temp = tempfile.TemporaryDirectory(prefix="aes-recovery-synthetic-")
         self.root = Path(self.temp.name)
         self.workspace = self.root / "project"
@@ -22,7 +22,8 @@ class Harness:
         self.authority = {"scope_ref": "synthetic-owner-request-1",
                           "checkpoint_write": True, "agent_runs": True,
                           "project_write": True, "gates": {}}
-        self.bundle = load_bundle(FIXTURE)
+        self.protocol = protocol
+        self.bundle = load_bundle(FIXTURE if protocol == LEGACY_PROTOCOL else Path(__file__).resolve().parents[2])
         self.context = {"workspace_id": str(self.workspace.resolve()),
                         "workspace_sha256": self.fingerprint(),
                         "source_identity": "synthetic:isolated-fixture",
@@ -39,6 +40,13 @@ class Harness:
             "verification": {"V-001": "Inspect synthetic fixture postconditions."},
             "owner_gates": {}, "known_unknowns": [],
             "risk_class": "LOW", "scope_boundary": "Temporary fixture only."}
+        if protocol == PROTOCOL:
+            self.contract.update(
+                assurance_pathway="LIGHTWEIGHT", risk_rationale="Reversible synthetic fixture only.",
+                completion_criteria={"C-001": {"condition": "Fixture evidence exists.", "verification": ["V-001"]}},
+                resource_budget={"max_attempts": 10, "max_stage_attempts": 2, "elapsed_seconds": 1800,
+                                 "remediation_cycles": 2, "compute_scope": "Pinned synthetic roles only."},
+                escalation_conditions=["Observed scope or budget drift."])
         self.run_id = self.new_run(**policy)
         self.serial = 0
 
@@ -54,7 +62,7 @@ class Harness:
     def new_run(self, **policy):
         return self.journal.new_run(
             request=ORIGINAL_REQUEST, context=self.context, authority=self.authority,
-            roster=bound_roster(self.bundle), mode="synthetic", **policy)
+            roster=bound_roster(self.bundle), mode="synthetic", protocol=self.protocol, **policy)
 
     def prepare(self, stage=None, **kw):
         self.serial += 1
@@ -119,7 +127,7 @@ class Harness:
             for f in findings or []:
                 built.append({"id": f.get("id", f"EA-F{len(built)+1:03d}"),
                               "severity": f.get("severity", "High"),
-                              "blocking": f.get("blocking", True),
+                              "blocking": f.get("blocking", True), "repair_in_scope": f.get("repair_in_scope", True),
                               "requirement": "R-001", "invariant": "I-001",
                               "description": "Synthetic defect for protocol testing.",
                               "closure_evidence_required": "Synthetic observed check.",
@@ -130,6 +138,7 @@ class Harness:
             for f in new_findings or []:
                 new.append({"id": f.get("id", f"EA-F{len(state['findings'])+len(new)+1:03d}"),
                             "severity": f.get("severity", "High"), "blocking": True,
+                            "repair_in_scope": f.get("repair_in_scope", True),
                             "requirement": "R-001", "invariant": "I-001",
                             "description": "Synthetic new regression.",
                             "closure_evidence_required": "Synthetic check.",

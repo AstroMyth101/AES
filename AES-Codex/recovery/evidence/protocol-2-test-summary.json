@@ -1,0 +1,28 @@
+{
+  "evidence_kind": "observed local synthetic execution",
+  "started_utc": "2026-12-11T11:35:49.629685+00:00",
+  "duration_seconds": 5.169446374000017,
+  "python": "3.12.16",
+  "sqlite": "3.53.1",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "command": "python3 -B run_checks.py",
+  "tests_run": 57,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "successful": true,
+  "code_sha256": {
+    "aes_recovery.py": "bea4ba4359125100529f36ab7e6a24c73adde7def31cb1dd8c6acabb5d4bc329",
+    "checkpoint_dispatch.py": "a8731c5863e9f87a00f1d2761c6308214e6ec02a2c254a6df9d0eb99a63a98e2",
+    "run_checks.py": "4f2c77d562e1acf592bd8ef54204fdb4a374f7dfe5d089f676f95719da338c9c",
+    "tests/fixtures/upstream/AES-Codex/work_dispatch.py": "cc46497958c4ba41e7a6b790c3f9af6dc17bc1768356a09a351304152a1dc6a0",
+    "tests/support.py": "95cca4315361e199580ca1817cd4bf67a54742b422577f09a8c2e0914f7d87b4",
+    "tests/test_protocol_v2.py": "48d96de0a30c612c594e5414b8fb776007963a08cf7b85c4b76f0b9d578d0075",
+    "tests/test_recovery.py": "5eb4c33c8ea2c0792303e59b1196706121b0d24e2726944243364e27542b7d8c"
+  },
+  "paid_agent_runs": 0,
+  "live_codex_runs": 0,
+  "independent_AES_review": "Not Performed",
+  "cloud_restore_test": "Not Performed",
+  "test_log_sha256": "2ec973ede46b306fd97f5ab702d49a94a05fa94ddb46f49083168291eb8c7bef"
+}
