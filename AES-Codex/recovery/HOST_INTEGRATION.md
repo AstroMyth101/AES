@@ -47,7 +47,13 @@ A callback that always returns True is not a production verifier.
 1. Re-read current authority and material input identity. Check the owner request,
    contract, source/role/doctrine identity, permissions, stage prerequisites,
    current workspace ownership, budgets, and persistent backoff.
-2. Ask Journal.prepare for the exact next role. It atomically reserves the stage
+2. If a V2 repair has been definitively denied before any attempt reservation,
+   and independent review remains authorized, the host may verify the denial
+   decision and call Journal.skip_pending_remediation with current context,
+   authority, revision and decision reference. Durably publish that recorded
+   transition before asking for the next role. Never use it for an active or
+   previously attempted writer, an unknown launch, or a merely missing gate.
+   Otherwise, ask Journal.prepare for the exact next role. It atomically reserves the stage
    attempt and workspace claim and records DISPATCH_INTENT, including the stable
    request ID, configured model/effort, and exact handoff.
 3. Export a consistent snapshot and publish the new intent off-host. Verify the

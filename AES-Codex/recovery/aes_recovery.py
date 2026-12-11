@@ -390,6 +390,58 @@ class Journal:
             return None
         return next_cycle
 
+    def _undispatched_repair_denial(self, state, contract, authority):
+        """Identify an explicit current denial, never infer denial from a missing gate."""
+        stage = state["next_stage"]
+        if (not self._is_v2(state) or stage not in REMEDIATORS or state["active"] is not None
+                or any(a["stage"] == stage for a in state["attempts"].values())):
+            return None
+        if not (authority["project_write"] and state["authority_ceiling"]["project_write"]):
+            return "PROJECT WRITE AUTHORITY DENIED"
+        if any(authority.get("gates", {}).get(gate) is False
+               for gate, spec in contract["owner_gates"].items() if stage in spec["stages"]):
+            return "REMEDIATION OWNER GATE DENIED"
+        return None
+
+    def skip_pending_remediation(self, run_id, *, current_context, authority,
+                                 decision_ref, expected_revision):
+        """Record a host-authorized abandonment of an undispatched V2 repair.
+
+        The host must establish the definitive denial and decision reference.
+        This never clears an active or previously attempted stage, changes
+        findings, creates a writer, releases ownership, or authorizes dispatch.
+        """
+        require(isinstance(decision_ref, str) and decision_ref.strip(),
+                "repair abandonment requires an attributable decision")
+        require(type(expected_revision) is int, "repair abandonment requires current revision")
+        with self._connection(write=True) as db:
+            state = self._load(db, run_id)
+            self._authority(state, authority, dispatch=True)
+            self._control_matches(state, current_context)
+            require(state["revision"] == expected_revision, "stale coordinator revision")
+            contract = self._contract(db, state)
+            require(contract is not None, "missing accepted task contract")
+            denial = self._undispatched_repair_denial(state, contract, authority)
+            require(denial is not None, "no definitively denied, undispatched V2 remediation")
+            stage = state["next_stage"]
+            sealed = state["sealed"]
+            require("red" in sealed and
+                    all("blue_" + cycle[-1] in sealed for cycle in self._started_remediations(state)),
+                    "repair abandonment requires prior independent review")
+            if stage == "remediator_2":
+                require("blue_1" in sealed, "second repair requires prior Blue")
+                after, next_stage = "blue_1", "auditor"
+            elif "blue_initial" in sealed:
+                after, next_stage = "blue_initial", "auditor"
+            else:
+                after, next_stage = "red", "blue_initial"
+            state["remediation_skips"].append({
+                "after": after, "stage": stage, "reason": denial, "decision_ref": decision_ref,
+                "open_findings": sorted(k for k in state["findings"]
+                                        if state["closures"][k] != "CLOSED")})
+            state["next_stage"] = next_stage
+            self._save(db, state, "UNDISPATCHED_REMEDIATION_ABANDONED")
+
     def _budget_problem(self, state, contract, stage_count):
         basis = state["budget"]
         max_attempts = basis["max_attempts"]
@@ -966,7 +1018,20 @@ class Journal:
                             require(authority.get("gates", {}).get(gate) is True,
                                     f"owner gate is not open: {gate}")
             except RecoveryError as exc:
-                return result | {"action": "BLOCKED_PERMISSION", "reason": str(exc)}
+                blocked = result | {"action": "BLOCKED_PERMISSION", "reason": str(exc)}
+                # A denied repair is not silently skipped. Expose the separate,
+                # host-authorized transition only while independent runs remain allowed.
+                try:
+                    self._authority(state, authority, dispatch=True)
+                except RecoveryError:
+                    return blocked
+                contract = self._contract(db, state)
+                if contract is not None:
+                    denial = self._undispatched_repair_denial(state, contract, authority)
+                    if denial is not None:
+                        blocked["undispatched_repair_skip_available"] = True
+                        blocked["repair_denial"] = denial
+                return blocked
             count = sum(a["stage"] == state["next_stage"] for a in state["attempts"].values())
             exhausted = self._budget_problem(state, contract, count)
             if exhausted:

@@ -209,7 +209,7 @@ Allowed verdicts only:
 `HALT`
 `INSUFFICIENT EVIDENCE`
 
-`PASS` is technical assessment within scope, not owner authorization. Unresolved Critical findings require `HALT` unless a stricter rule applies. Missing mandatory evidence cannot produce `PASS`.
+`PASS` is technical assessment within scope, not owner authorization. Unresolved Critical findings require `HALT` unless a stricter rule applies. Missing mandatory assurance evidence prohibits both `PASS` and `PASS WITH RESIDUAL RISK`; residual risk cannot waive a mandatory obligation.
 
 ## 16. Fail closed
 
