@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "baseline_commit": "adb1dddabe861900f1d8d5eee4c1b808edd1df40",
+  "recorded_at_utc": "2026-12-08T14:57:14.788148+00:00",
+  "python": "3.12.16",
+  "sqlite": "3.53.1",
+  "platform": "Linux",
+  "command": "python3 -B -m unittest discover -s tests -v",
+  "exit_code": 0,
+  "tests": 22,
+  "duration_seconds": 0.167,
+  "cli_steps": 7,
+  "parsed_json_files": 4,
+  "source_sha256": {
+    "coordination.py": "54006b336980a8f6a29b6849a47a2c145effd35adf76d121b88ec47c90d105bf",
+    "tests/test_coordination.py": "0c7fffa86bb745a4616df676b3c6812321fac14ba76b6787b93f6878c393e425",
+    "../recovery/aes_recovery.py": "1d3b490a11827fb65d5b666aeae778754d8fd281c34be460882d79285e868d23"
+  },
+  "evidence_sha256": {
+    "test-results.txt": "89c253575bbac200799b77327fb9bf71c8e0334213aa666f4df5e83d8adce80b",
+    "cli-results.json": "7bd3ce705721f7bff34f407ae9890447e4612e86bba954f52fdd9458a5589c37"
+  },
+  "limits": [
+    "synthetic local checks only",
+    "no historical recovery-suite rerun",
+    "no live agent dispatch or model-quality evaluation",
+    "no off-host durability or fencing validation",
+    "no AES Auditor verdict"
+  ]
+}

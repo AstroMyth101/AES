@@ -1,0 +1,116 @@
+{
+  "mode": "synthetic",
+  "steps": [
+    {
+      "step": "initialize",
+      "exit_code": 0,
+      "output": {
+        "created": true,
+        "live_dispatch_available": false,
+        "schema": 1
+      }
+    },
+    {
+      "step": "insert synthetic hint",
+      "exit_code": 0,
+      "output": {
+        "event_id": 1,
+        "inserted": true,
+        "source_verified": false
+      }
+    },
+    {
+      "step": "replay same hint",
+      "exit_code": 0,
+      "output": {
+        "event_id": 1,
+        "inserted": false,
+        "source_verified": false
+      }
+    },
+    {
+      "step": "project synthetic status",
+      "exit_code": 0,
+      "output": {
+        "advisory_action": "REFRESH_STATUS_BEFORE_OVERSEER_REVIEW",
+        "agent_id": null,
+        "attempt_id": null,
+        "backlog_truncated": false,
+        "dispatch_authorized": false,
+        "event_source_verified": false,
+        "matching_hint_ids": [
+          1
+        ],
+        "mismatched_child_hint_ids": [],
+        "must_refresh_current_host_status": true,
+        "not_before": null,
+        "note": "Hints never establish completion, permissions, model identity or writer release.",
+        "project_write_authorized": false,
+        "recovery_action": "PREPARE_NEXT_STAGE",
+        "recovery_evidence_mode": "synthetic",
+        "release_authorized": false,
+        "revision": 1,
+        "run_id": "synthetic-demo",
+        "schema": 1,
+        "stale_source_hint_ids": [],
+        "status_origin_and_freshness_verified": false
+      }
+    },
+    {
+      "step": "summarize pending",
+      "exit_code": 0,
+      "output": {
+        "event_source_verified": false,
+        "observed_cost": null,
+        "observed_stage_duration_seconds": null,
+        "observed_tokens": null,
+        "repair_candidates": [],
+        "repair_candidates_truncated": false,
+        "schema": 1,
+        "scope_run": null,
+        "unhandled_events": 1,
+        "unique_event_counts": {
+          "ci_completed": 1
+        },
+        "usage_basis": "not supplied by this observation adapter",
+        "window_basis": "local receipt time",
+        "window_seconds": 604800
+      }
+    },
+    {
+      "step": "record synthetic handling",
+      "exit_code": 0,
+      "output": {
+        "event_id": 1,
+        "recorded": true
+      }
+    },
+    {
+      "step": "summarize handled",
+      "exit_code": 0,
+      "output": {
+        "event_source_verified": false,
+        "observed_cost": null,
+        "observed_stage_duration_seconds": null,
+        "observed_tokens": null,
+        "repair_candidates": [],
+        "repair_candidates_truncated": false,
+        "schema": 1,
+        "scope_run": null,
+        "unhandled_events": 0,
+        "unique_event_counts": {
+          "ci_completed": 1
+        },
+        "usage_basis": "not supplied by this observation adapter",
+        "window_basis": "local receipt time",
+        "window_seconds": 604800
+      }
+    }
+  ],
+  "parsed_json_files": [
+    "examples/event.json",
+    "examples/recovery-status.json",
+    "evaluation/case-input.template.json",
+    "evaluation/case-oracle.template.json"
+  ]
+}
