@@ -1,5 +1,6 @@
 """Contract and scheduling tests against real journal code, synthetic host only."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 import unittest
@@ -13,6 +14,25 @@ class ProtocolTwo(unittest.TestCase):
         h = Harness(protocol=PROTOCOL, **kw)
         self.addCleanup(h.close)
         return h
+
+    def test_active_work_and_recovery_preserve_role_efforts(self):
+        h = self.make()
+        current = {
+            "aes-overseer": ("gpt-6.3-astra", "high"),
+            "aes-analyst": ("gpt-6.3-astra", "high"),
+            "aes-implementer": ("gpt-6.2-sol", "high"),
+            "aes-red-reviewer": ("gpt-6.3-astra", "max"),
+            "aes-remediator": ("gpt-6.2-sol", "xhigh"),
+            "aes-blue-reviewer": ("gpt-6.3-astra", "xhigh"),
+            "aes-auditor": ("gpt-6.3-astra", "high"),
+        }
+        launcher = Path(__file__).resolve().parents[2] / "work_dispatch.py"
+        prepared = json.loads(subprocess.check_output([sys.executable, "-B", str(launcher)], timeout=15))
+        work = json.loads(prepared["message"].split("\n\nSpecialist roster\n", 1)[1])
+        work["aes-overseer"] = prepared
+        for roster in (work, h.bundle["roster"]):
+            observed = {name: (role["model"], role["reasoning_effort"]) for name, role in roster.items()}
+            self.assertEqual(observed, current)
 
     def test_clean_runs_blue_and_audit_without_no_op_writer(self):
         h = self.make()

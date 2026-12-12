@@ -1,5 +1,5 @@
 name = "aes-blue-reviewer"
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 description = "Independently determines finding closure, verifies regressions and records newly discovered defects."
 developer_instructions = '''

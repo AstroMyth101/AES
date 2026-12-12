@@ -1,5 +1,5 @@
 name = "aes-overseer"
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 description = "Coordinates the six named AES specialists, owns the assurance packet and returns the Auditor’s verdict unchanged."
 developer_instructions = '''
