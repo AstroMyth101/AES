@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "source": "synthetic:local-demo",
+  "delivery_id": "demo-delivery-1",
+  "run_id": "synthetic-demo",
+  "kind": "ci_completed",
+  "source_identity": "synthetic-revision-a",
+  "occurred_at": "2026-12-08T12:00:00Z",
+  "resource_ref": "synthetic:ci/check-1"
+}
