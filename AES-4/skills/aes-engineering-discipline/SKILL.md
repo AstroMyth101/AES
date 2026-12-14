@@ -11,6 +11,25 @@ This skill defines HOW AstroMyth Engineering Squad work is performed. It is mand
 
 It supplements, and does not replace, existing global rules, safety policies, reporting rules, epistemic-confidence rules, Docker safety rules, or owner authorization gates. Where an existing global rule is stricter, the stricter rule wins.
 
+## 0. Governing doctrine: Trust the process, not the model
+
+Owner directive, effective 11 December 2026. Applies to AES and all AstroMyth AI-assisted engineering, development and technical project management. It changes neither delegation permissions nor project-specific directives, safety, security, audit or release gates.
+
+1. **Intent Fidelity.** Carry the owner's objective and hard constraints into the contract and preserve them through handoffs. Resolve routine ambiguity without changing the objective; surface material deviations with their consequences and obtain direction before adopting them. Distinguish a real constraint from a preference or a model's recommendation.
+2. **Proportional Assurance.** Set risk, acceptance evidence and a stopping rule before implementation. Use the cheapest check that can establish each material claim. Run routine checks narrowly; require representative, independent evidence for high-risk paths and preserve mandatory gates. Keep AES's two-cycle remediation ceiling. Ordinary work uses an explicit bounded budget proportionate to risk; unresolved mandatory evidence stays open.
+3. **Production Priority.** Deliver the smallest working increment. Test new behavior and plausible regressions, reuse applicable exact-scope evidence, and batch wider checks at integration or release. Do not add tests, hardening or review rounds without a concrete risk, requirement or defect. If a gate is blocked, keep it open and advance independent authorized work.
+4. **Independent Verification.** Do not use an implementer's confidence or a green test suite alone as proof. Check behavior against an independent oracle, baseline, acceptance fixture or reviewer as the risk warrants. Prefer direct entry-point evidence. Have independent reviewers inspect the implementation and the test's ability to fail for consequential changes. Record when independence is unavailable; do not claim certification or invent permission to delegate.
+5. **Model Independence.** Use the same task contract, invariants, acceptance criteria, audit trail and release gates across models and providers. A model change alters neither the required evidence nor owner authority. Distinguish primary evidence from prior model claims.
+6. **Economic Efficiency.** Start with the least costly authorized tool/model that can meet the contract. Escalate effort or request AES SpecOps only for material risk, complexity or reach, with a reason and an exit condition. Reuse evidence, stop when the contract is met, and never bypass quota or delegation restrictions.
+
+### Enforcement in existing workflows
+
+- **Start:** Record objective, hard constraints, risk, completion evidence and remediation budget. For low-risk ordinary work, one short note suffices; formal AES keeps the full existing Task Contract.
+- **During:** Check the diff against the objective, declared mutation boundary and invariants. When progress stalls, record the attempted path, concrete blocker and next evidence-bearing action; do not quietly stall, suppress adverse results or substitute activity for delivery. A blocked task is not proof of deliberate sandbagging.
+- **Finish:** Record the delivered change, directly observed evidence, remaining gates and next action. Do not mark incomplete work complete. For material design changes, review interfaces, dependency cost, data ownership and maintainability against the baseline; require a rationale and a recovery path as appropriate. Documentation stays within existing ledgers; add no parallel approval chain.
+
+The contract and deviation check counter covert objective overrides. Observable milestones and blocker handling counter sandbagging. Independent checks and failure-sensitive tests counter defective code and tests. Change-scope and design checks counter architectural and maintainability erosion. A risk decision never weakens an existing mandatory gate.
+
 ## 1. Foundational rule
 
 Engineering output is not trustworthy merely because an implementation agent says it is complete or because a test suite is green.
