@@ -1,5 +1,9 @@
 # AES-Codex
 
+## Governing engineering doctrine
+
+Apply the six principles in section 0 of `.agents/skills/aes-engineering-discipline/SKILL.md` at intake, review and handoff. Capture acceptance evidence and stopping rules in the existing contract. For ordinary work use a proportionate check; never let a model substitution change the standard, permissions or required gates. This section neither invokes AES nor alters the named roster or delegation restrictions.
+
 When the owner invokes `$aes-codex`, says “use AES-Codex”, or requests the AES squad, run the squad on the stated task from this conversation. Leave ordinary questions and edits in the normal chat workflow. Use the existing target project and permissions the owner specified. This project holds the role and skill definitions.
 
 - Read `.agents/skills/aes-codex/SKILL.md` for launcher behavior. A request to discuss or configure AES does not launch it. An explicit instruction prohibiting subagents takes precedence.
