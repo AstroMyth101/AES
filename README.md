@@ -24,6 +24,10 @@ The full squad requires a host that supports the documented dispatch method, mod
 
 AES-Codex includes an opt-in [checkpoint and recovery extension](AES-Codex/recovery/README.md) with a transactional local journal, preserved stage evidence and model provenance, interrupted-writer reconciliation, bounded attempts, and read-only recovery status. The existing assignment generator and configured roles are unchanged. Live runtime verification, off-host persistence and distributed writer fencing require the explicit host integration described with the extension.
 
+## Coordination adoption proposal
+
+The opt-in [coordination observations](AES-Codex/coordination/README.md) companion records local event hints, preserves recovery decisions in read-only advisory views, and surfaces recurring tool failures for triage. Its [adoption design](AES-Codex/coordination/ADOPTION.md) maps the Performance Factory reference architecture onto AES and defines the remaining host, durability, evaluation and reviewed-repair work. It is an offline reference implementation: no webhook service, agent dispatch, live recovery activation or autonomous repair is included.
+
 ## License
 
 Copyright 2026 AstroMyth. Licensed under the [Apache License 2.0](LICENSE).
