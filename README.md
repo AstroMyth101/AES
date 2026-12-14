@@ -1,6 +1,6 @@
 # AstroMyth Engineering Squad
 
-AES-4 runs on Antigravity. AES-Codex runs on Codex. Each implementation includes its launcher, engineering discipline and seven role definitions.
+AES-4 runs on Antigravity. AES-Codex and its economic variant, AES-DE-Codex, run on Codex. Each implementation includes its launcher, engineering discipline and seven role definitions.
 
 Each platform package includes the `epistemic-confidence` and `agent-report-discipline` skills used by that revision of AES. Install the package for your host from this repository.
 
@@ -19,6 +19,18 @@ python aes_codex.py --workspace <project-directory> --read-only "Review the curr
 ~~~
 
 The full squad requires a host that supports the documented dispatch method, models and permissions. The engineering discipline can also be used independently.
+
+## AES-DE-Codex (Downgraded Efficiency)
+
+Open `AES-DE-Codex` as a separate workspace or invoke `$aes-de-codex` with its bundled definitions. The economic profile retains the original protocol and reasoning efforts, replacing Astra with Sol and Sol with Terra. It does not guarantee a particular quota saving or model availability under a given subscription.
+
+For Work, select Sol for the parent and run `python -B work_dispatch.py` from that directory. For the local CLI, use:
+
+~~~powershell
+python aes_de_codex.py --workspace <project-directory> --read-only "Review the current changes."
+~~~
+
+Keep profile installations and recovery runs separate; do not silently substitute models or reuse checkpoints across profiles. See [recovery](AES-DE-Codex/recovery/README.md) for the variant's synthetic test procedure. Live runtime/model availability and independent certification remain unverified.
 
 ## Engineering protocol
 
