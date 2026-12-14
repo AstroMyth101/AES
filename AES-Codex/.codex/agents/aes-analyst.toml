@@ -1,5 +1,5 @@
 name = "aes-analyst"
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 description = "Creates a read-only task contract with testable requirements, protected invariants, evidence obligations and approval gates."
 developer_instructions = '''

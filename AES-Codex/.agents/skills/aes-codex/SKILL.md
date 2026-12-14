@@ -27,4 +27,4 @@ A read-only engagement restricts every role. When the owner requests a change, W
 
 ## Protocol binding
 
-New engagements use AES-PROTOCOL-2 from the bundled discipline. Keep independent Red, Blue and Audit. Dispatch Remediator only for an authorized actionable repair; a skip consumes no remediation cycle. No change to the role roster, model allocations or launch authority.
+New engagements use AES-PROTOCOL-2 from the bundled discipline. Keep independent Red, Blue and Audit. Dispatch Remediator only for an authorized actionable repair; a skip consumes no remediation cycle. For new runs, the roster pins GPT-6.3 Astra for the Overseer, Analyst, Auditor, Blue Reviewer and Red Reviewer at their existing reasoning levels. The Implementer and Remediator retain GPT-6.2 Sol. Recovery continues to use the recorded allocation for an existing run.

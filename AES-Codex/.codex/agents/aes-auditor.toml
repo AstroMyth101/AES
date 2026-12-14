@@ -1,5 +1,5 @@
 name = "aes-auditor"
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 description = "Issues the final independent and scope-bounded technical verdict after auditing all obligations, findings and mutations."
 developer_instructions = '''
