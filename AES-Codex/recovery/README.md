@@ -65,6 +65,7 @@ The host imports Journal from aes_recovery.py. Its lifecycle methods are:
 | capture | Atomically retain terminal output, artifacts and resulting context. |
 | seal | Validate the evidence envelope and ownership prerequisites; it does not certify engineering success. |
 | reconcile_terminal | Account for a proven terminated/interrupted attempt and its mutations before a same-stage retry. |
+| skip_pending_remediation | Record an explicitly denied, never-attempted V2 repair without consuming a cycle or dropping independent review. |
 | plan | Return a deterministic read-only next-action decision. |
 | record_coordinator | Preserve Overseer provenance separately from specialist attempt accounting. |
 | export_snapshot | Publish a consistent local snapshot in quarantine; establish no off-host durability claim. |
@@ -103,6 +104,18 @@ reservation without a verified start is not proof of a cycle and cannot be
 blindly retried. `plan` exposes these distinctions. Auditor requires sealed Red,
 at least one sealed independent Blue and a sealed Blue after each started repair.
 Owner release remains separate.
+
+If write permission is definitively revoked or an applicable repair gate is explicitly
+denied after routing but before any attempt reservation, `plan` can expose
+`undispatched_repair_skip_available` while still reporting `BLOCKED_PERMISSION`.
+An authorized host may call `Journal.skip_pending_remediation` with the current
+context and authority, current revision, and a reference to the verified denial
+decision. The transaction retains the findings, reservations, sealed evidence and
+owner gates; it records the skip and advances to initial Blue or to Audit when
+the applicable independent Blue has already sealed. It does not dispatch anyone.
+A missing gate is not a denial; a previously reserved attempt (including an
+interrupted one) is ineligible and must follow existing reconciliation rules.
+The host must verify the denial and separately authorize subsequent dispatches.
 
 Stored records without a protocol marker are legacy V1. Keep their immutable
 receipts and route unchanged (including the original first Remediator stage);

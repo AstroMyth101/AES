@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 
-from aes_recovery import Journal, PROTOCOL, RecoveryError
+from aes_recovery import Journal, LEGACY_PROTOCOL, PROTOCOL, RecoveryError
 from support import Harness
 
 
@@ -123,6 +123,127 @@ class ProtocolTwo(unittest.TestCase):
         h.complete()
         self.assertEqual(h.plan()["action"], "COMPLETE_EVIDENCE_CHAIN_UNRELEASED")
         self.assertEqual(h.journal.read(h.run_id)["sealed"]["red"], before["sealed"]["red"])
+
+    def skip_denied_repair(self, h, **kwargs):
+        options = {"current_context": h.current(), "authority": h.authority,
+                   "decision_ref": "synthetic:owner-denial", "expected_revision":
+                       h.journal.read(h.run_id)["revision"]}
+        options.update(kwargs)
+        h.journal.skip_pending_remediation(h.run_id, **options)
+
+    def test_revocation_after_red_preserves_findings_and_requires_blue(self):
+        h = self.make()
+        h.to("red")
+        h.complete(findings=[{}])
+        before = h.journal.read(h.run_id)
+        self.assertEqual(before["next_stage"], "remediator_1")
+        h.authority["project_write"] = False
+        self.assertEqual(h.plan()["action"], "BLOCKED_PERMISSION")
+        self.assertTrue(h.plan()["undispatched_repair_skip_available"])
+        self.skip_denied_repair(h)
+        after = h.journal.read(h.run_id)
+        self.assertEqual(after["next_stage"], "blue_initial")
+        for key in ("findings", "closures", "attempts", "budget", "sealed", "contract_ref"):
+            self.assertEqual(after[key], before[key])
+        self.assertEqual(h.plan()["remediation_cycles_started"], 0)
+        self.assertEqual(after["remediation_skips"][-1]["decision_ref"], "synthetic:owner-denial")
+        self.assertEqual(after["remediation_skips"][-1]["open_findings"], ["EA-F001"])
+        h.journal = Journal(h.journal.path, clock=lambda: h.now[0])
+        with self.assertRaisesRegex(RecoveryError, "stage order"):
+            h.prepare(stage="auditor")
+        h.complete(closed=False)
+        h.complete(verdict="REMEDIATION REQUIRED")
+        self.assertEqual(h.plan()["specialist_attempts_reserved"], 5)
+        self.assertFalse(h.plan()["release_authorized"])
+
+    def test_denied_second_cycle_keeps_completed_cycle_and_blue(self):
+        h = self.make()
+        h.contract["owner_gates"] = {
+            "G-001": {"condition": "Owner approval required for second repair",
+                      "stages": ["remediator_2"]}}
+        h.authority["gates"]["G-001"] = True
+        h.to("red")
+        h.complete(findings=[{}])
+        h.complete()
+        h.complete(closed=False)
+        self.assertEqual(h.plan()["next_stage"], "remediator_2")
+        h.authority["gates"]["G-001"] = False
+        self.assertTrue(h.plan()["undispatched_repair_skip_available"])
+        before = h.journal.read(h.run_id)
+        self.skip_denied_repair(h)
+        self.assertEqual(h.plan()["next_stage"], "auditor")
+        self.assertEqual(h.plan()["remediation_cycles_started"], 1)
+        self.assertEqual(h.journal.read(h.run_id)["sealed"], before["sealed"])
+        self.assertEqual(h.plan()["specialist_attempts_reserved"], before["budget"]["reserved"])
+        h.complete(verdict="REMEDIATION REQUIRED")
+
+    def test_denial_after_initial_blue_can_audit_without_another_blue(self):
+        h = self.make()
+        h.to("blue_initial")
+        h.complete(new_findings=[{}])
+        h.authority["project_write"] = False
+        self.skip_denied_repair(h)
+        self.assertEqual(h.plan()["next_stage"], "auditor")
+        self.assertEqual(h.plan()["remediation_cycles_started"], 0)
+        h.complete(verdict="REMEDIATION REQUIRED")
+
+    def test_abandonment_fails_closed_without_denial_or_with_writer_attempt(self):
+        h = self.make(retry_delay=0)
+        h.contract["owner_gates"] = {
+            "G-001": {"condition": "Owner approval required", "stages": ["remediator_1"]}}
+        h.authority["gates"]["G-001"] = True
+        h.to("red")
+        h.complete(findings=[{}])
+        before = h.journal.read(h.run_id)
+        with self.assertRaisesRegex(RecoveryError, "definitively denied"):
+            self.skip_denied_repair(h)
+        h.authority["gates"].pop("G-001")
+        self.assertNotIn("undispatched_repair_skip_available", h.plan())
+        with self.assertRaisesRegex(RecoveryError, "definitively denied"):
+            self.skip_denied_repair(h)
+        h.authority["gates"]["G-001"] = False
+        h.authority["agent_runs"] = False
+        self.assertNotIn("undispatched_repair_skip_available", h.plan())
+        with self.assertRaisesRegex(RecoveryError, "agent runs not authorized"):
+            self.skip_denied_repair(h)
+        h.authority["agent_runs"] = True
+        with self.assertRaisesRegex(RecoveryError, "stale coordinator"):
+            self.skip_denied_repair(h, expected_revision=before["revision"] - 1)
+        self.assertEqual(h.journal.read(h.run_id), before)
+        h.authority["gates"]["G-001"] = True
+        e = h.prepare()
+        h.authority["project_write"] = False
+        with self.assertRaisesRegex(RecoveryError, "definitively denied"):
+            self.skip_denied_repair(h)
+        self.assertEqual(h.plan()["action"], "RECONCILE_WRITER")
+        h.reconcile(e, status="failed")
+        with self.assertRaisesRegex(RecoveryError, "definitively denied"):
+            self.skip_denied_repair(h)
+        self.assertEqual(h.plan()["remediation_cycles_started"], 1)
+
+    def test_legacy_remediation_abandonment_is_not_reinterpreted(self):
+        h = Harness()
+        self.addCleanup(h.close)
+        h.to("red")
+        h.complete(findings=[{}])
+        before = h.journal.read(h.run_id)
+        h.authority["project_write"] = False
+        with self.assertRaisesRegex(RecoveryError, "definitively denied"):
+            self.skip_denied_repair(h)
+        self.assertEqual(h.journal.read(h.run_id), before)
+
+    def test_active_launchers_and_auditors_have_no_conflicting_rules(self):
+        aes = Path(__file__).resolve().parents[2]
+        root = aes.parent
+        launcher = aes / ".agents/skills/aes-codex/SKILL.md"
+        self.assertNotIn(LEGACY_PROTOCOL, launcher.read_text())
+        self.assertIn(PROTOCOL, launcher.read_text())
+        for discipline in (aes / ".agents/skills/aes-engineering-discipline/SKILL.md",
+                           root / "AES-4/skills/aes-engineering-discipline/SKILL.md"):
+            self.assertIn("prohibits both `PASS` and `PASS WITH RESIDUAL RISK`",
+                          discipline.read_text())
+        auditor = root / "AES-4/agents/aes-auditor/agent.md"
+        self.assertIn("prohibits both PASS and PASS WITH RESIDUAL RISK", auditor.read_text())
 
     def test_bundled_dispatch_payload_without_dispatch(self):
         h = self.make()

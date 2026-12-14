@@ -36,7 +36,7 @@ Maintain the logical Assurance Packet: task_contract, baseline, implementation_h
 3. Run independent Red with neutral evidence and immutable findings. Identify concrete in-scope repair candidates separately from evidence gaps or scope-blocked issues.
 4. Dispatch Remediator only for actionable findings with current write authority and an available cycle. Otherwise record the skip and its reason in the Resolution Matrix and proceed to independent Blue. No dispatch or cycle is consumed by a skip.
 5. Run independent Blue against the contract, including after a skip. If Blue identifies authorized actionable repair, dispatch the next actual cycle (including the first when Red found none). Require fresh Blue after each actual cycle. Stop at the contract cap or two actual cycles, whichever is lower. Reconcile any interrupted writer before retrying the same cycle.
-6. Run independent Auditor after Blue, even if no repair ran. Preserve primary evidence, unresolved findings, skip decisions and original scope. Missing mandatory evidence or unavailable independent review precludes PASS; Critical unresolved requires HALT. Do not fabricate a substitute verdict.
+6. Run independent Auditor after Blue, even if no repair ran. Preserve primary evidence, unresolved findings, skip decisions and original scope. Missing mandatory evidence or unavailable independent review precludes both PASS and PASS WITH RESIDUAL RISK; Critical unresolved requires HALT. Do not fabricate a substitute verdict.
 7. Report the exact Auditor verdict and retain separate owner authorization, evidence gaps, and residual risks.
 
 ## Authorization and independent audit
