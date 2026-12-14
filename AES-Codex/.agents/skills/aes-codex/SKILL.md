@@ -13,6 +13,12 @@ description: Launch AstroMyth's Engineering Squad in native Codex when the owner
 4. Send the original task, exact constraints, relevant paths, any owner gates, the evidence already in hand and the instruction to apply `AES-PROTOCOL-1`. Avoid coaching the Overseer toward a verdict. The Overseer dispatches the six registered specialists. If the client supports neither named-role dispatch nor the workspace's explicit Work role binding, report the missing capability and stop that squad run.
 5. Wait for the Overseer's final result. Apply `AES-PASSTHROUGH-1`: return the report verbatim, permitting only rendering necessary for the interface. Preserve every finding, qualifier, verdict, uncertainty and owner decision. No editorial summary or added certification.
 
+## Checkpoints and recovery
+
+Before a recoverable run or interrupted continuation, read [the checkpoint extension](../../../recovery/README.md). Inspect the same run before dispatching a replacement. Preserve the original contract, material input binding, actual child IDs, requested-versus-observed model provenance, raw evidence, stage obligations and quota reservations. An uncertain writer retains ownership until reconciled with terminal host evidence and state inspection or effective host fencing.
+
+Use authorized host transport for persistence without enabling restricted role tools. A sealed checkpoint does not grant technical certification or owner release. If required runtime verification, off-host persistence or fencing is unavailable, report the specific gap; do not fabricate capability or replay an uncertain writer. Checkpoint commands do not launch agents or authorize tests.
+
 ## Authority and handoffs
 
 The root transports the request and final report. The Overseer owns orchestration. Only the Auditor issues the final technical verdict. Implementation, remediation and owner release each have separate authority. Use only the seven registered roles: `aes-overseer`, `aes-analyst`, `aes-implementer`, `aes-red-reviewer`, `aes-remediator`, `aes-blue-reviewer` and `aes-auditor`. An unavailable role cannot be replaced by an external agent or generic worker.
