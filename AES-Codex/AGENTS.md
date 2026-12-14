@@ -1,6 +1,6 @@
 # AES-Codex
 
-## Governing engineering doctrine
+## Governing engineering doctrine (AES-PROTOCOL-2)
 
 Apply the six principles in section 0 of `.agents/skills/aes-engineering-discipline/SKILL.md` at intake, review and handoff. Capture acceptance evidence and stopping rules in the existing contract. For ordinary work use a proportionate check; never let a model substitution change the standard, permissions or required gates. This section neither invokes AES nor alters the named roster or delegation restrictions.
 

@@ -24,7 +24,7 @@ def main():
     result = unittest.TextTestRunner(stream=text, verbosity=2).run(suite)
     duration = time.perf_counter() - timer
     output = text.getvalue()
-    (evidence / "test-results.txt").write_text(output, encoding="utf-8")
+    (evidence / "protocol-2-test-results.txt").write_text(output, encoding="utf-8")
     hashes = {}
     for path in sorted(root.rglob("*.py")):
         hashes[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -40,7 +40,7 @@ def main():
         "independent_AES_review": "Not Performed",
         "cloud_restore_test": "Not Performed",
         "test_log_sha256": hashlib.sha256(output.encode()).hexdigest()}
-    (evidence / "test-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (evidence / "protocol-2-test-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(output)
     print(json.dumps({k: v for k, v in summary.items() if k != "code_sha256"}, indent=2))
     return 0 if result.wasSuccessful() else 1

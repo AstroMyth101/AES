@@ -24,3 +24,7 @@ Use authorized host transport for persistence without enabling restricted role t
 The root transports the request and final report. The Overseer owns orchestration. Only the Auditor issues the final technical verdict. Implementation, remediation and owner release each have separate authority. Use only the seven registered roles: `aes-overseer`, `aes-analyst`, `aes-implementer`, `aes-red-reviewer`, `aes-remediator`, `aes-blue-reviewer` and `aes-auditor`. An unavailable role cannot be replaced by an external agent or generic worker.
 
 A read-only engagement restricts every role. When the owner requests a change, Writer A and Writer B remain sequential, and each must explicitly release write ownership. A technical verdict never supplies owner release authorization.
+
+## Protocol binding
+
+New engagements use AES-PROTOCOL-2 from the bundled discipline. Keep independent Red, Blue and Audit. Dispatch Remediator only for an authorized actionable repair; a skip consumes no remediation cycle. No change to the role roster, model allocations or launch authority.

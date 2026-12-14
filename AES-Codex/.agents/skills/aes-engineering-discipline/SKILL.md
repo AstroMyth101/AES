@@ -5,7 +5,7 @@ description: Mandatory engineering doctrine for AstroMyth Engineering Squad (A.E
 
 # A.E.S. Engineering Discipline
 
-Protocol: `AES-PROTOCOL-1`
+Protocol: `AES-PROTOCOL-2`
 
 This skill defines HOW AstroMyth Engineering Squad work is performed. It is mandatory for every A.E.S. run and may also be invoked independently for ordinary engineering work.
 
@@ -44,9 +44,17 @@ Use the existing verification vocabulary when available: `Not Performed`, `Parti
 
 ## 2. Canonical lifecycle
 
-`UNDERSTAND -> CONTRACT -> INSPECT -> IMPLEMENT -> VERIFY -> FALSIFY -> REVIEW -> REMEDIATE -> RE-VERIFY -> AUDIT -> REPORT`
+`UNDERSTAND -> CONTRACT -> INSPECT -> IMPLEMENT -> VERIFY -> RED -> [REMEDIATE IF AUTHORIZED AND ACTIONABLE] -> BLUE -> AUDIT -> REPORT`
 
 No stage may erase an earlier stage's material evidence.
+
+### Assurance pathway
+
+- **LIGHTWEIGHT (LOW only):** small, reversible and narrowly scoped, with no material impact on security, authorization, sensitive data, money, persistence, compatibility or releases. Keep a compact contract and one evidence chain. Red, independent Blue and Audit still run in an authorized formal AES engagement. One targeted check can satisfy multiple obligations when its evidence genuinely covers them.
+- **STANDARD (LOW or MODERATE):** contract traceability, relevant integration or entry-point checks, and regression evidence against affected invariants.
+- **ENHANCED (HIGH or CRITICAL):** explicit evidence for hazardous or irreversible paths, representative runtime and failure/recovery checks as applicable, independent scrutiny of the checks, and all existing owner/security/release gates. No evidence waiver.
+
+Select the pathway by the highest credible impact, not by model, time pressure or a desired verdict. Uncertainty about a material consequence bars LIGHTWEIGHT. A material scope, risk or budget change requires recording the reason and reopening the contract before further writes. Changes to owner objectives, authority, or explicit limits require owner direction. Ordinary non-AES work may use proportionate independent evidence without launching AES; this is not an exemption from existing mandatory gates.
 
 ## 3. Task Contract
 
@@ -74,6 +82,18 @@ KNOWN UNKNOWNS
 
 RISK CLASS
 LOW | MODERATE | HIGH | CRITICAL
+
+ASSURANCE PATHWAY / RISK RATIONALE
+LIGHTWEIGHT | STANDARD | ENHANCED; why this risk and evidence depth fit
+
+COMPLETION CRITERIA
+Observable exit conditions mapped to mandatory verification IDs
+
+RESOURCE BUDGET
+Time/compute/attempt limits; remediation_cycles: 0–2
+
+ESCALATION CONDITIONS
+Scope, uncertainty, authorization, risk or budget changes that stop or reopen work
 
 SCOPE BOUNDARY
 ```
@@ -121,7 +141,7 @@ Implementer and Remediator must never concurrently own shared mutable state.
 
 Implementer must inspect before editing, prefer the smallest correct change, preserve scope/invariants, run targeted verification, run broader verification when risk justifies it, inspect final state, and disclose unverified items/assumptions.
 
-Implementation completion is not certification. Tests may not be weakened merely to manufacture success; if a test is changed because it is wrong/obsolete, justify it explicitly for later review.
+Implementation completion is not certification. Tests may not be weakened merely to manufacture success; If a test is changed because it is wrong/obsolete, justify it explicitly for later review.
 
 ## 8. Adversarial review discipline
 
@@ -158,13 +178,9 @@ Blue Reviewer first independently classifies every finding as `CLOSED`, `STILL O
 
 ## 12. Bounded remediation loop
 
-Maximum automatic remediation cycles: `2`.
+An eligible repair has a concrete unresolved finding, a bounded in-scope proposed change and present write authority. Do not dispatch Remediator to declare a no-op, gather audit evidence, or repair outside scope. Record the reason and preserve the findings in the existing Resolution Matrix; no Writer B ownership and no cycle consumed. Blue independently reviews current evidence even after a skip, and can introduce a finding that justifies the first actual cycle.
 
-`Implement -> Red -> Remediate #1 -> Blue #1`
-
-If blockers remain: `Remediate #2 -> Blue #2`.
-
-If blockers remain after cycle 2, stop autonomous repair and report `REMEDIATION REQUIRED`. Auditor never repairs.
+After each actual Remediator stage, require Writer B relinquishment and a fresh independent Blue review. Consume only actual remediation cycles, with a strict ceiling of two or the lower Task Contract budget. Interrupted attempts must be reconciled before retrying the same cycle; re-dispatch cannot reset the cycle or attempt budget. Audit follows Blue when there is no authorized useful repair or the ceiling is reached. Report remaining blockers without assigning Auditor work to another role.
 
 ## 13. Verification-strength matching
 

@@ -5,7 +5,7 @@ description: Summons the native AstroMyth Engineering Squad (A.E.S.). Immediatel
 
 # A.E.S. Squad Launcher
 
-Protocol: `AES-PROTOCOL-1`
+Protocol: `AES-PROTOCOL-2`
 
 This skill is a bootstrapper and transport contract. It is NOT permission for the currently selected/root agent to solve the engineering task itself.
 
@@ -31,14 +31,16 @@ See [Gemini 4 Runtime & Model Allocation Reference](./references/gemini-4-runtim
 
 ## Root-agent behavior
 
-When invoked with a user task:
+Only an explicit owner invocation of AES authorizes squad dispatch, subject to existing restrictions. Configuration, review of the workflow, and a request to amend policy do not launch the squad. An explicit no-delegation instruction prevails.
+
+When authorized and invoked with a user task:
 
 1. Preserve the user's task faithfully.
 2. Do not independently analyze, implement, review, remediate, audit, or reinterpret the engineering task.
 3. Do not replace A.E.S. with the root model's own workflow.
 4. Immediately invoke registered custom subagent `aes-overseer`.
 5. Use workspace inheritance unless the user explicitly requires another supported workspace mode. Omit `Model` (or leave default `inherit`) so manifest routing applies cleanly.
-6. Pass the original task, explicit request constraints, necessary workspace identity, and the instruction that `AES-PROTOCOL-1` plus `aes-engineering-discipline` govern the run.
+6. Pass the original task, explicit request constraints, necessary workspace identity, and the instruction that `AES-PROTOCOL-2` plus `aes-engineering-discipline` govern the run.
 7. Do not substitute another agent if `aes-overseer` is unavailable.
 8. Wait for AES Overseer's final result.
 9. Return the AES Overseer final report to the user AS-IS.
