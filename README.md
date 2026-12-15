@@ -1,8 +1,8 @@
 # AstroMyth Engineering Squad
 
-AES-4 runs on Antigravity. AES-Codex and its economic variant, AES-DE-Codex, run on Codex. Each implementation includes its launcher, engineering discipline and seven role definitions.
+AES-4 runs on Antigravity. AES-Codex and its economic variant, AES-DE-Codex, run on Codex with seven role definitions. **S-AES** is a standalone S-Class formation for a GPT-6.3 Astra Persistent Overseer with an adaptive specialist team.
 
-Each platform package includes the `epistemic-confidence` and `agent-report-discipline` skills used by that revision of AES. Install the package for your host from this repository.
+The conventional platform packages include the `epistemic-confidence` and `agent-report-discipline` skills used by that revision of AES. S-AES includes its own self-contained doctrine, runtime binding and run records. Install the package for your host from this repository.
 
 ## AES-4 for Antigravity
 
@@ -32,9 +32,15 @@ python aes_de_codex.py --workspace <project-directory> --read-only "Review the c
 
 Keep profile installations and recovery runs separate; do not silently substitute models or reuse checkpoints across profiles. See [recovery](AES-DE-Codex/recovery/README.md) for the variant's synthetic test procedure. Live runtime/model availability and independent certification remain unverified.
 
+## S-AES — S-Class AstroMyth Engineering Squad
+
+[S-AES](S-AES/README.md) gives the Overseer full operational command of staffing, workflow, available specialist models and reasoning, tools, integration and remediation within the authorized mission and shared resource budget. It preserves independent findings and acceptance evidence. Its required Overseer target is `gpt-6.3-astra` with `persistent` reasoning; runtime availability and observed execution are recorded separately.
+
+Invoke `$s-aes` or explicitly request S-AES. The [self-contained skill](S-AES/.agents/skills/s-aes/SKILL.md) includes the launch instructions and a Work dispatch-argument generator. S-AES uses **S-AES-PROTOCOL-1**, without a fixed seven-agent roster or universal two-cycle remediation limit. AES-Codex and AES-DE-Codex remain separate and unchanged.
+
 ## Engineering protocol
 
-New AES engagements use **AES-PROTOCOL-2**: risk-proportionate pathways, explicit completion and resource bounds, no no-op Remediator dispatch, and independent Blue Review and Audit including on clean runs. Existing checkpoint records retain their original protocol.
+New conventional AES engagements use **AES-PROTOCOL-2**: risk-proportionate pathways, explicit completion and resource bounds, no no-op Remediator dispatch, and independent Blue Review and Audit including on clean runs. Existing checkpoint records retain their original protocol.
 
 ## Checkpoints and recovery
 
@@ -47,3 +53,4 @@ The opt-in [coordination observations](AES-Codex/coordination/README.md) compani
 ## License
 
 Copyright 2026 AstroMyth. Licensed under the [Apache License 2.0](LICENSE).
+

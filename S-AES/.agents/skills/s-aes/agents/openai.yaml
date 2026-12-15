@@ -1,0 +1,6 @@
+interface:
+  display_name: "S-AES"
+  short_description: "Autonomous engineering with a Persistent Overseer"
+  default_prompt: "Use $s-aes to complete this engineering task with a Persistent Overseer and an adaptive specialist team."
+policy:
+  allow_implicit_invocation: false
