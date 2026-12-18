@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -19,9 +20,18 @@ import tempfile
 import time
 import uuid
 
+# Bind the sibling policy even when a host imports this module by file path.
+_policy_path = Path(__file__).with_name("protocol3_policy.py")
+_policy_spec = importlib.util.spec_from_file_location("aes_protocol3_policy", _policy_path)
+_policy = importlib.util.module_from_spec(_policy_spec)
+exec(compile(_policy_path.read_bytes(), str(_policy_path), "exec"), _policy.__dict__)
+decide_review, validate_finding = _policy.decide_review, _policy.validate_finding
+
 SCHEMA = 1
 LEGACY_PROTOCOL = "AES-PROTOCOL-1"
-PROTOCOL = "AES-PROTOCOL-2"
+PROTOCOL = "AES-PROTOCOL-2"  # Public compatibility name; do not reinterpret stored runs.
+CURRENT_PROTOCOL = "AES-PROTOCOL-3"
+SUPPORTED_PROTOCOLS = {LEGACY_PROTOCOL, PROTOCOL, CURRENT_PROTOCOL}
 REMEDIATORS = ("remediator_1", "remediator_2")
 MAX_BLOB = 16 * 1024 * 1024
 STAGES = {
@@ -35,6 +45,8 @@ STAGES = {
     "blue_2": "aes-blue-reviewer",
     "auditor": "aes-auditor",
 }
+V3_STAGES = {k: v for k, v in STAGES.items() if k not in {"auditor", "blue_initial"}}
+V3_COORDINATOR_STAGES = {"adjudication", "overseer_audit"}
 WRITERS = {"implementer", "remediator_1", "remediator_2"}
 REQUIRED = {
     "analyst": {"task_contract"},
@@ -287,12 +299,12 @@ class Journal:
 
     def new_run(self, *, request, context, authority, roster, mode="synthetic",
                 max_attempts=10, max_stage_attempts=2, retry_delay=60,
-                require_allocation=False, protocol=PROTOCOL):
+                require_allocation=False, protocol=CURRENT_PROTOCOL):
         _valid_context(context)
         _valid_authority(authority)
         require(authority["checkpoint_write"], "checkpoint writes not authorized")
         require(mode in {"synthetic", "host"}, "invalid evidence mode")
-        require(protocol in {LEGACY_PROTOCOL, PROTOCOL}, "unsupported AES protocol")
+        require(protocol in SUPPORTED_PROTOCOLS, "unsupported AES protocol")
         require(isinstance(request, str) and request.strip(), "empty owner request")
         require(type(max_attempts) is int and 1 <= max_attempts <= 100, "invalid budget")
         require(type(max_stage_attempts) is int and 1 <= max_stage_attempts <= 5,
@@ -300,7 +312,8 @@ class Journal:
         require(type(retry_delay) in (int, float) and 0 <= retry_delay <= 86400,
                 "invalid backoff")
         require(type(require_allocation) is bool, "invalid provenance policy")
-        require(set(roster) == set(STAGES.values()) | {"aes-overseer"}, "incomplete roster")
+        stage_roles = V3_STAGES if protocol == CURRENT_PROTOCOL else STAGES
+        require(set(roster) == set(stage_roles.values()) | {"aes-overseer"}, "incomplete roster")
         for role, args in roster.items():
             require(args.get("task_name") == role.replace("-", "_") and
                     args.get("fork_turns") == "none" and args.get("model") and
@@ -318,8 +331,11 @@ class Journal:
                      "not_before": 0, "require_allocation": require_allocation,
                      "coordinator_observations": [], "release_authorized": False}
             # Legacy events are hash-chained as originally stored; no database migration or rewrite.
-            if protocol == PROTOCOL:
+            if protocol != LEGACY_PROTOCOL:
                 state.update(protocol=protocol, created_at=self.clock(), remediation_skips=[])
+            if protocol == CURRENT_PROTOCOL:
+                state.update(decisions={}, decision_history=[], authorized_fix_ids=[],
+                             stage_skips=[], latest_review=None, audit_ref=None)
             state["request_ref"] = self._put(db, state, request.encode())
             state["roster_ref"] = self._put(db, state, canonical(roster))
             self._save(db, state, "RUN_CREATED")
@@ -353,8 +369,20 @@ class Journal:
     @staticmethod
     def _is_v2(state):
         protocol = state.get("protocol", LEGACY_PROTOCOL)
-        require(protocol in {LEGACY_PROTOCOL, PROTOCOL}, "unsupported stored AES protocol")
+        require(protocol in SUPPORTED_PROTOCOLS, "unsupported stored AES protocol")
         return protocol == PROTOCOL
+
+    @staticmethod
+    def _is_v3(state):
+        return state.get("protocol") == CURRENT_PROTOCOL
+
+    @classmethod
+    def _bounded_contract(cls, state):
+        return cls._is_v2(state) or cls._is_v3(state)
+
+    @classmethod
+    def _stage_roles(cls, state):
+        return V3_STAGES if cls._is_v3(state) else STAGES
 
     @staticmethod
     def _started_remediations(state):
@@ -393,9 +421,11 @@ class Journal:
     def _undispatched_repair_denial(self, state, contract, authority):
         """Identify an explicit current denial, never infer denial from a missing gate."""
         stage = state["next_stage"]
-        if (not self._is_v2(state) or stage not in REMEDIATORS or state["active"] is not None
+        if (not self._bounded_contract(state) or stage not in REMEDIATORS or state["active"] is not None
                 or any(a["stage"] == stage for a in state["attempts"].values())):
             return None
+        if self._is_v3(state) and self._budget_problem(state, contract, 0):
+            return "REMEDIATION RESOURCE BUDGET EXHAUSTED"
         if not (authority["project_write"] and state["authority_ceiling"]["project_write"]):
             return "PROJECT WRITE AUTHORITY DENIED"
         if any(authority.get("gates", {}).get(gate) is False
@@ -439,14 +469,16 @@ class Journal:
                 "after": after, "stage": stage, "reason": denial, "decision_ref": decision_ref,
                 "open_findings": sorted(k for k in state["findings"]
                                         if state["closures"][k] != "CLOSED")})
-            state["next_stage"] = next_stage
+            state["next_stage"] = "overseer_audit" if self._is_v3(state) else next_stage
+            if self._is_v3(state):
+                state["authorized_fix_ids"] = []
             self._save(db, state, "UNDISPATCHED_REMEDIATION_ABANDONED")
 
     def _budget_problem(self, state, contract, stage_count):
         basis = state["budget"]
         max_attempts = basis["max_attempts"]
         max_stage_attempts = basis["max_stage_attempts"]
-        if self._is_v2(state) and contract is not None:
+        if self._bounded_contract(state) and contract is not None:
             limit = contract["resource_budget"]
             max_attempts = min(max_attempts, limit["max_attempts"])
             max_stage_attempts = min(max_stage_attempts, limit["max_stage_attempts"])
@@ -466,10 +498,14 @@ class Journal:
         if state["contract_ref"]:
             parts += ["TASK CONTRACT (verbatim serialized artifact)",
                       self._blob(db, state["contract_ref"]).decode()]
-        if self._is_v2(state):
-            parts += [PROTOCOL, "REMEDIATION ROUTING (coordinator decisions, not proof of closure)",
+        if self._bounded_contract(state):
+            parts += [state["protocol"], "REMEDIATION ROUTING (coordinator decisions, not proof of closure)",
                       canonical({"cycles_started": len(self._started_remediations(state)),
                                  "skips": state["remediation_skips"]}).decode()]
+        if self._is_v3(state):
+            parts += ["OVERSEER DISPOSITIONS AND AUTHORIZED FIX IDS",
+                      canonical({"decisions": state["decisions"],
+                                 "fix_ids": state["authorized_fix_ids"]}).decode()]
         allowed = None
         if stage == "red":
             allowed = {"baseline", "mutation_ledger", "verification_ledger", "primary_evidence"}
@@ -490,7 +526,9 @@ class Journal:
                               "observations": a["observations"],
                               "agent_id": a["agent_id"]} for a in state["attempts"].values()]).decode()]
         parts += ["PRINCIPLE", "Earlier conclusions remain claims; inspect primary evidence. "
-                  "Only the Auditor owns the technical verdict. No release is authorized."]
+                  + ("The existing Overseer performs final audit. No release is authorized."
+                   if self._is_v3(state) else
+                   "Only the Auditor owns the technical verdict. No release is authorized.")]
         result = "\n\n".join(parts)
         require(len(result.encode()) <= 1024 * 1024,
                 "handoff requires explicit attachment transport; never silently truncate")
@@ -520,7 +558,7 @@ class Journal:
             require(expected_revision is None or state["revision"] == expected_revision,
                     "stale coordinator revision")
             self._control_matches(state, context)
-            require(stage == state["next_stage"] and stage in STAGES, "stage order violation")
+            require(stage == state["next_stage"] and stage in self._stage_roles(state), "stage order violation")
             require(state["active"] is None, "another stage owns the workspace")
             require(self.clock() >= state["not_before"], "retry backoff has not elapsed")
             require(not self._provenance_problem(state), "unresolved model provenance")
@@ -528,8 +566,10 @@ class Journal:
             contract = self._contract(db, state)
             exhausted = self._budget_problem(state, contract, count)
             require(exhausted is None, exhausted)
-            if self._is_v2(state) and stage in REMEDIATORS:
+            if self._bounded_contract(state) and stage in REMEDIATORS:
                 require(write_intent, "remediation requires current scoped write authority")
+                if self._is_v3(state):
+                    require(bool(state["authorized_fix_ids"]), "no Overseer-authorized fix IDs")
                 # Skips never reserve an attempt; no other stage may open another cycle.
                 started = self._started_remediations(state)
                 require(stage in started or len(started) < contract["resource_budget"]["remediation_cycles"],
@@ -703,7 +743,7 @@ class Journal:
             raise RecoveryError(f"invalid structured artifact: {name}") from exc
 
     @staticmethod
-    def _validate_contract(contract, *, v2=False):
+    def _validate_contract(contract, *, v2=False, v3=False):
         require(isinstance(contract, dict), "contract is not structured")
         for name in ("objective", "scope_boundary"):
             require(isinstance(contract.get(name), str) and contract[name].strip(),
@@ -722,7 +762,8 @@ class Journal:
         for key, value in contract["owner_gates"].items():
             require(re.fullmatch(r"G-[0-9]{3,}", key) is not None and
                     isinstance(value, dict) and isinstance(value.get("stages"), list) and
-                    set(value["stages"]).issubset(STAGES) and value.get("condition"),
+                    set(value["stages"]).issubset(set(V3_STAGES) | V3_COORDINATOR_STAGES if v3 else STAGES)
+                    and value.get("condition"),
                     "invalid owner gate")
 
         if v2:
@@ -782,8 +823,15 @@ class Journal:
                     isinstance(f.get("blocking"), bool) and f.get("description") and
                     f.get("closure_evidence_required"), "incomplete finding")
             require(f.get("evidence_sha256") in state["evidence_refs"], "finding lacks evidence")
-            if self._is_v2(state):
+            if self._bounded_contract(state):
                 require(type(f.get("repair_in_scope")) is bool, "finding lacks repair scope classification")
+            if self._is_v3(state):
+                try:
+                    validate_finding(f)
+                except ValueError as exc:
+                    raise RecoveryError(str(exc)) from exc
+                require(all(ref in state["evidence_refs"] for ref in f["evidence_refs"]),
+                        "finding references unknown primary evidence")
             state["findings"][expected] = deepcopy(f)
             state["closures"][expected] = "STILL OPEN"
 
@@ -809,7 +857,7 @@ class Journal:
             contract = self._contract(db, state)
             if stage == "analyst":
                 contract = self._artifact_json(db, a, "task_contract")
-                self._validate_contract(contract, v2=self._is_v2(state))
+                self._validate_contract(contract, v2=self._bounded_contract(state), v3=self._is_v3(state))
                 state["contract_ref"] = a["artifacts"]["task_contract"]
                 next_stage = "implementer"
             else:
@@ -833,11 +881,17 @@ class Journal:
                     next_stage = "red"
                 elif stage == "red":
                     self._add_findings(state, self._artifact_json(db, a, "findings_ledger"), contract)
-                    next_stage = (self._repair_candidate(state, contract, authority, after="red")
-                                  or "blue_initial") if self._is_v2(state) else "remediator_1"
+                    if self._is_v3(state):
+                        self._review_summary(db, state, a, contract)
+                        state["latest_review"] = stage
+                        next_stage = "adjudication"
+                    else:
+                        next_stage = (self._repair_candidate(state, contract, authority, after="red")
+                                      or "blue_initial") if self._is_v2(state) else "remediator_1"
                 elif stage.startswith("remediator"):
                     matrix = self._artifact_json(db, a, "resolution_matrix")
-                    require(isinstance(matrix, dict) and set(matrix) == set(state["findings"]),
+                    require(isinstance(matrix, dict) and set(matrix) ==
+                            (set(state["authorized_fix_ids"]) if self._is_v3(state) else set(state["findings"])),
                             "resolution matrix must preserve every finding")
                     for finding_id, row in matrix.items():
                         require(row.get("disposition") in DISPOSITIONS and row.get("basis") and
@@ -875,7 +929,12 @@ class Journal:
                     can_repair = (authority["project_write"] and
                                   state["authority_ceiling"]["project_write"] and
                                   blue["further_repair_in_scope"])
-                    if self._is_v2(state):
+                    if self._is_v3(state):
+                        self._review_summary(db, state, a, contract)
+                        state["latest_review"] = stage
+                        state["authorized_fix_ids"] = []
+                        next_stage = "adjudication"
+                    elif self._is_v2(state):
                         repair = self._repair_candidate(state, contract, authority, after=stage,
                                                         blue_allows=blue["further_repair_in_scope"]) if unresolved else None
                         next_stage = repair or "auditor"
@@ -889,37 +948,7 @@ class Journal:
                                 bool(set(state["sealed"]) & {"blue_initial", "blue_1", "blue_2"}) and
                                 all("blue_" + cycle[-1] in state["sealed"] for cycle in started),
                                 "audit requires Red, independent Blue and post-repair review")
-                    audit = self._artifact_json(db, a, "audit_record")
-                    verdict = audit.get("verdict")
-                    require(verdict in VERDICTS, "invalid Auditor verdict")
-                    require(audit.get("owner_release") == "NOT GRANTED BY TECHNICAL AUDIT",
-                            "audit must keep owner release separate")
-                    obligations = self._verification(db, state, a, contract, audit.get("verification"))
-                    for group in ("required", "prohibited", "invariants"):
-                        statuses = audit.get(group)
-                        require(isinstance(statuses, dict) and set(statuses) == set(contract[group]),
-                                "audit coverage is incomplete")
-                        for row in statuses.values():
-                            require(row.get("status") in {"SATISFIED", "VIOLATED", "UNKNOWN"} and
-                                    row.get("evidence_sha256") in state["evidence_refs"],
-                                    "audit requirement status lacks evidence")
-                    open_findings = [f for key, f in state["findings"].items()
-                                     if state["closures"][key] != "CLOSED"]
-                    if any(f["severity"] == "Critical" for f in open_findings):
-                        require(verdict == "HALT", "unresolved Critical finding requires HALT")
-                    if verdict.startswith("PASS"):
-                        require(not any(f["blocking"] for f in open_findings),
-                                "PASS conflicts with an unresolved blocker")
-                        require(all(v["status"] == "Verified within scope"
-                                    for v in obligations.values()), "PASS lacks mandatory evidence")
-                        require(all(v["status"] == "SATISFIED" for g in
-                                    ("required", "prohibited", "invariants")
-                                    for v in audit[g].values()), "PASS conflicts with audit coverage")
-                        require(not self._provenance_problem(state), "PASS hides model substitution")
-                    raw_verdicts = re.findall(rb"(?m)^FINAL VERDICT: ([^\r\n]+)\r?$",
-                                             self._blob(db, a["report_ref"]))
-                    require(raw_verdicts == [verdict.encode()],
-                            "raw and structured Auditor verdicts are not unambiguous and equal")
+                    self._check_audit(db, state, a, contract)
                     next_stage = None
                 else:
                     raise RecoveryError("unrecognized stage")
@@ -933,6 +962,158 @@ class Journal:
             db.execute("DELETE FROM claims WHERE workspace=? AND run_id=? AND attempt_id=?",
                        (current_context["workspace_id"], run_id, attempt_id))
             self._save(db, state, "EVIDENCE_ENVELOPE_SEALED")
+
+    def _check_audit(self, db, state, a, contract):
+        audit = self._artifact_json(db, a, "audit_record")
+        verdict = audit.get("verdict")
+        require(verdict in VERDICTS, "invalid Auditor verdict")
+        require(audit.get("owner_release") == "NOT GRANTED BY TECHNICAL AUDIT",
+                "audit must keep owner release separate")
+        obligations = self._verification(db, state, a, contract, audit.get("verification"))
+        for group in ("required", "prohibited", "invariants"):
+            statuses = audit.get(group)
+            require(isinstance(statuses, dict) and set(statuses) == set(contract[group]),
+                    "audit coverage is incomplete")
+            for row in statuses.values():
+                require(row.get("status") in {"SATISFIED", "VIOLATED", "UNKNOWN"} and
+                        row.get("evidence_sha256") in state["evidence_refs"],
+                        "audit requirement status lacks evidence")
+        open_findings = [f for key, f in state["findings"].items()
+                         if state["closures"][key] != "CLOSED" and not
+                         (self._is_v3(state) and state["decisions"].get(key, {}).get("disposition") == "DISMISS")]
+        if any(f["severity"] == "Critical" for f in open_findings):
+            require(verdict == "HALT", "unresolved Critical finding requires HALT")
+        if verdict.startswith("PASS"):
+            if self._is_v3(state):
+                require(state["review_complete"] and state["review_route"]["action"] != "INSUFFICIENT_EVIDENCE",
+                        "PASS lacks a completed independent review")
+                review = state["attempts"][state["sealed"][state["latest_review"]]]
+                independent = self._verification(db, state, review, contract)
+                require(all(v["status"] == "Verified within scope" for v in independent.values()),
+                        "PASS lacks mandatory independent evidence")
+                require(not open_findings or verdict == "PASS WITH RESIDUAL RISK",
+                        "deferred findings require residual-risk reporting")
+                require(not any(state["decisions"].get(f["id"], {}).get("disposition") in
+                                {"FIX", "BLOCK", "INVESTIGATE"} for f in open_findings),
+                        "PASS conflicts with unresolved adjudicated work")
+            require(not any(f["blocking"] for f in open_findings),
+                    "PASS conflicts with an unresolved blocker")
+            require(all(v["status"] == "Verified within scope"
+                        for v in obligations.values()), "PASS lacks mandatory evidence")
+            require(all(v["status"] == "SATISFIED" for g in
+                        ("required", "prohibited", "invariants")
+                        for v in audit[g].values()), "PASS conflicts with audit coverage")
+            require(not self._provenance_problem(state), "PASS hides model substitution")
+        raw_verdicts = re.findall(rb"(?m)^FINAL VERDICT: ([^\r\n]+)\r?$",
+                                 self._blob(db, a["report_ref"]))
+        require(raw_verdicts == [verdict.encode()],
+                "raw and structured Auditor verdicts are not unambiguous and equal")
+
+    def _review_summary(self, db, state, attempt, contract):
+        summary = self._artifact_json(db, attempt, "review_summary")
+        require(isinstance(summary, dict) and summary.get("status") in
+                {"COMPLETE", "BLOCKED", "INCONCLUSIVE"}, "explicit review completion status required")
+        require(summary.get("workspace_sha256") == attempt["context_after"]["workspace_sha256"],
+                "review does not cover the current artifact revision")
+        refs = summary.get("evidence_refs")
+        require(isinstance(refs, list) and refs and
+                all(ref in state["evidence_refs"] for ref in refs), "review lacks primary evidence")
+        self._verification(db, state, attempt, contract)
+        return summary
+
+    def adjudicate(self, run_id, *, decisions, decision_ref, current_context,
+                   authority, expected_revision, evidence=()):
+        """Record an existing Overseer's decision; reserve no agent or writer.
+
+        Host integration must establish the coordinator and evidence origin.
+        This journal validates structure and binding, not engineering truth.
+        """
+        require(isinstance(decision_ref, str) and decision_ref.strip(), "decision reference required")
+        require(type(expected_revision) is int, "coordinator revision required")
+        with self._connection(write=True) as db:
+            state = self._load(db, run_id)
+            self._authority(state, authority)
+            self._control_matches(state, current_context)
+            require(self._is_v3(state) and state["next_stage"] == "adjudication" and
+                    state["active"] is None, "not awaiting Protocol 3 adjudication")
+            require(state["revision"] == expected_revision, "stale coordinator revision")
+            contract = self._contract(db, state)
+            require(self._gates_open(contract, authority, "adjudication"), "adjudication owner gate closed")
+            for raw in evidence:
+                self._put(db, state, raw)
+            review_stage = state["latest_review"]
+            review = state["attempts"][state["sealed"][review_stage]]
+            summary = self._review_summary(db, state, review, contract)
+            findings = [f for key, f in state["findings"].items() if state["closures"][key] != "CLOSED"]
+            cycles = self._started_remediations(state)
+            next_cycle = next((n for n in REMEDIATORS if n not in state["sealed"]), None)
+            authorized = bool(next_cycle and authority["project_write"] and
+                              state["authority_ceiling"]["project_write"] and
+                              self._gates_open(contract, authority, next_cycle))
+            try:
+                route = decide_review(review_complete=summary["status"] == "COMPLETE",
+                                      findings=findings, decisions=decisions,
+                                      cycles_started=len(cycles),
+                                      cycle_limit=contract["resource_budget"]["remediation_cycles"],
+                                      repair_authorized=authorized)
+            except ValueError as exc:
+                raise RecoveryError(str(exc)) from exc
+            for row in decisions.values():
+                require(all(ref in state["evidence_refs"] for ref in row["evidence_refs"]),
+                        "decision references unknown evidence")
+            state["decisions"].update(deepcopy(decisions))
+            budget_problem = self._budget_problem(state, contract, 0)
+            if route["action"] == "REMEDIATE" and budget_problem:
+                route = {"action": "AUDIT", "fix_ids": [], "reason": budget_problem}
+            record = {"decision_ref": decision_ref, "after": review_stage,
+                      "workspace_sha256": current_context["workspace_sha256"],
+                      "decisions": deepcopy(decisions), "route": route}
+            state["decision_history"].append(self._put(db, state, canonical(record)))
+            state["authorized_fix_ids"] = route["fix_ids"]
+            state["review_complete"] = summary["status"] == "COMPLETE"
+            state["review_route"] = route
+            state["next_stage"] = next_cycle if route["action"] == "REMEDIATE" else "overseer_audit"
+            if route["action"] != "REMEDIATE":
+                state["remediation_skips"].append({"after": review_stage, "reason": route["reason"],
+                                                  "open_findings": [f["id"] for f in findings]})
+                if review_stage == "red" and state["review_complete"]:
+                    state["stage_skips"].extend(
+                        {"stage": stage, "status": "SKIPPED", "reason": route["reason"]}
+                        for stage in ("remediator", "blue_initial"))
+            self._save(db, state, "OVERSEER_ADJUDICATION_RECORDED")
+            return deepcopy(route)
+
+    def finalize_audit(self, run_id, *, report, audit_record, current_context,
+                       authority, expected_revision, evidence=()):
+        """Existing-Overseer closeout, with zero additional specialist dispatches."""
+        require(type(expected_revision) is int, "coordinator revision required")
+        with self._connection(write=True) as db:
+            state = self._load(db, run_id)
+            self._authority(state, authority)
+            self._control_matches(state, current_context)
+            require(self._is_v3(state) and state["next_stage"] == "overseer_audit" and
+                    state["active"] is None, "not awaiting Overseer audit")
+            require(state["revision"] == expected_revision, "stale coordinator revision")
+            contract = self._contract(db, state)
+            require(self._gates_open(contract, authority, "overseer_audit"), "audit owner gate closed")
+            require("red" in state["sealed"] and
+                    all("blue_" + cycle[-1] in state["sealed"]
+                        for cycle in self._started_remediations(state)),
+                    "audit requires Red and independent review after actual repair")
+            for raw in evidence:
+                self._put(db, state, raw)
+            for field in ("scope", "mutation_accounting", "residual_risk", "evidence_gaps", "basis"):
+                require(isinstance(audit_record.get(field), str) and audit_record[field].strip(),
+                        "audit duty missing: " + field)
+            require(audit_record.get("finding_dispositions") == state["decisions"],
+                    "audit does not preserve finding dispositions")
+            audit_ref = self._put(db, state, canonical(audit_record))
+            report_ref = self._put(db, state, report)
+            attempt = {"artifacts": {"audit_record": audit_ref}, "report_ref": report_ref}
+            self._check_audit(db, state, attempt, contract)
+            state.update(audit_ref=audit_ref, audit_report_ref=report_ref,
+                         technical_verdict=audit_record["verdict"], next_stage=None)
+            self._save(db, state, "OVERSEER_AUDIT_RECORDED")
 
     def reconcile_terminal(self, run_id, attempt_id, token, *, receipt,
                            current_context, inspection, authority):
@@ -980,8 +1161,8 @@ class Journal:
                       "specialist_attempts_reserved": state["budget"]["reserved"],
                       "next_stage": state["next_stage"], "release_authorized": False,
                       "dispatch_permitted_by_this_prototype": False}
-            if self._is_v2(state):
-                result.update(protocol=PROTOCOL,
+            if self._bounded_contract(state):
+                result.update(protocol=state["protocol"],
                               remediation_cycles_started=len(self._started_remediations(state)),
                               remediation_skips=deepcopy(state["remediation_skips"]))
             if db.execute("SELECT snapshot_only FROM meta").fetchone()[0]:
@@ -1009,8 +1190,9 @@ class Journal:
             if state["next_stage"] is None:
                 return result | {"action": "COMPLETE_EVIDENCE_CHAIN_UNRELEASED"}
             try:
-                self._authority(state, authority, dispatch=True, stage=state["next_stage"],
-                                write_intent=self._is_v2(state) and state["next_stage"] in REMEDIATORS)
+                self._authority(state, authority, dispatch=not (self._is_v3(state) and
+                                state["next_stage"] in V3_COORDINATOR_STAGES), stage=state["next_stage"],
+                                write_intent=self._bounded_contract(state) and state["next_stage"] in REMEDIATORS)
                 contract = self._contract(db, state)
                 if contract:
                     for gate, spec in contract["owner_gates"].items():
@@ -1032,6 +1214,9 @@ class Journal:
                         blocked["undispatched_repair_skip_available"] = True
                         blocked["repair_denial"] = denial
                 return blocked
+            if self._is_v3(state) and state["next_stage"] in V3_COORDINATOR_STAGES:
+                return result | {"action": "OVERSEER_ADJUDICATION" if state["next_stage"] == "adjudication"
+                                 else "OVERSEER_AUDIT", "stage_skips": deepcopy(state["stage_skips"])}
             count = sum(a["stage"] == state["next_stage"] for a in state["attempts"].values())
             exhausted = self._budget_problem(state, contract, count)
             if exhausted:

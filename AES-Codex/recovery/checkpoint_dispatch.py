@@ -1,7 +1,7 @@
 """Read/prepare AES assignments without launching a model or modifying a repo.
 
-The original work_dispatch.py entry point stays unchanged. This companion reads
-its exact pinned implementation; it adds no model aliases, roles, or permissions.
+Protocol-specific dispatcher pins preserve historical input identity.
+This companion adds no model calls or permission grants.
 """
 from __future__ import annotations
 import argparse
@@ -12,11 +12,12 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from aes_recovery import (Journal, RecoveryError, STAGES, LEGACY_PROTOCOL, PROTOCOL,
+from aes_recovery import (Journal, RecoveryError, STAGES, LEGACY_PROTOCOL, PROTOCOL, CURRENT_PROTOCOL, SUPPORTED_PROTOCOLS,
                           canonical, digest, object_digest, require)
 
 PINNED_COMMIT = "264d1d27883ba07682b99124181bcf2527e63a0b"
 PINNED_DISPATCH_GIT_BLOB = "6d5614f52268bb4b5336afddb7af5c8ce127aed8"
+PROTOCOL3_DISPATCH_GIT_BLOB = "5b22c69aba7347403e1fcd806608c292ae39e0ac"
 
 
 def load_bundle(bundle):
@@ -30,14 +31,23 @@ def load_bundle(bundle):
     dispatcher = bundle / "work_dispatch.py"
     raw = dispatcher.read_bytes()
     git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-    require(git_blob == PINNED_DISPATCH_GIT_BLOB,
-            "dispatcher changed; re-inspect before adopting this adapter")
+    doctrine_path = bundle / ".agents/skills/aes-engineering-discipline/SKILL.md"
+    doctrine = doctrine_path.read_text(encoding="utf-8")
+    protocols = re.findall(r"(?m)^Protocol: `(AES-PROTOCOL-[0-9]+)`[ \t]*$", doctrine)
+    require(len(protocols) == 1 and protocols[0] in SUPPORTED_PROTOCOLS,
+            "unrecognized bundled protocol")
+    pin = PROTOCOL3_DISPATCH_GIT_BLOB if protocols[0] == CURRENT_PROTOCOL else PINNED_DISPATCH_GIT_BLOB
+    require(git_blob == pin, "dispatcher changed; re-inspect before adopting this adapter")
     paths = [dispatcher, bundle / "AGENTS.md"]
     paths += [bundle / ".codex" / "agents" / (name + ".toml")
-              for name in list(dict.fromkeys(STAGES.values())) + ["aes-overseer"]]
+              for name in list(dict.fromkeys(STAGES.values())) + ["aes-overseer"]
+              if name != "aes-auditor" or protocols[0] != CURRENT_PROTOCOL]
     paths += [bundle / ".agents" / "skills" / name / "SKILL.md"
               for name in ("aes-codex", "aes-engineering-discipline",
                            "epistemic-confidence", "agent-report-discipline")]
+    if protocols[0] == CURRENT_PROTOCOL:
+        paths += [bundle / "recovery" / name for name in
+                  ("aes_recovery.py", "protocol3_policy.py", "checkpoint_dispatch.py")]
     manifest = []
     for p in sorted(paths):
         require(p.is_file() and not p.is_symlink(), "missing or aliased bundle input")
@@ -50,7 +60,7 @@ def load_bundle(bundle):
     roster = {name: module.role_assignment(name) for name in module.ROLES}
     doctrine = (bundle / ".agents/skills/aes-engineering-discipline/SKILL.md").read_text()
     protocols = re.findall(r"(?m)^Protocol: `(AES-PROTOCOL-[0-9]+)`[ \t]*$", doctrine)
-    require(len(protocols) == 1 and protocols[0] in {LEGACY_PROTOCOL, PROTOCOL},
+    require(len(protocols) == 1 and protocols[0] in SUPPORTED_PROTOCOLS,
             "unrecognized bundled protocol")
     return {"roster": roster, "doctrine": doctrine, "sha256": object_digest(manifest),
             "manifest": manifest, "protocol": protocols[0],
@@ -86,7 +96,8 @@ def main(argv=None):
                       "source_commit": record["source_commit"],
                       "protocol": record["protocol"],
                       "dispatch_permitted_by_this_prototype": False,
-                      "spawn_args": record["roster"][args.role]}
+                      "spawn_args": record["roster"].get(args.role)}
+            require(result["spawn_args"] is not None, "role is retired in this protocol")
         else:
             result = Journal(args.store).plan(
                 args.run, current_context=json.loads(args.context.read_text()),

@@ -5,7 +5,7 @@ import subprocess
 import sys
 import unittest
 
-from aes_recovery import Journal, LEGACY_PROTOCOL, PROTOCOL, RecoveryError
+from aes_recovery import Journal, LEGACY_PROTOCOL, PROTOCOL, CURRENT_PROTOCOL, RecoveryError
 from support import Harness
 
 
@@ -30,9 +30,11 @@ class ProtocolTwo(unittest.TestCase):
         prepared = json.loads(subprocess.check_output([sys.executable, "-B", str(launcher)], timeout=15))
         work = json.loads(prepared["message"].split("\n\nSpecialist roster\n", 1)[1])
         work["aes-overseer"] = prepared
+        self.assertNotIn("aes-auditor", work)  # New runs use the six-role profile.
         for roster in (work, h.bundle["roster"]):
             observed = {name: (role["model"], role["reasoning_effort"]) for name, role in roster.items()}
-            self.assertEqual(observed, current)
+            expected = current if "aes-auditor" in roster else {k: v for k, v in current.items() if k != "aes-auditor"}
+            self.assertEqual(observed, expected)
 
     def test_clean_runs_blue_and_audit_without_no_op_writer(self):
         h = self.make()
@@ -252,18 +254,15 @@ class ProtocolTwo(unittest.TestCase):
             self.skip_denied_repair(h)
         self.assertEqual(h.journal.read(h.run_id), before)
 
-    def test_active_launchers_and_auditors_have_no_conflicting_rules(self):
+    def test_active_launcher_marks_new_protocol_and_keeps_legacy_auditor_distinct(self):
         aes = Path(__file__).resolve().parents[2]
-        root = aes.parent
         launcher = aes / ".agents/skills/aes-de-codex/SKILL.md"
-        self.assertNotIn(LEGACY_PROTOCOL, launcher.read_text())
-        self.assertIn(PROTOCOL, launcher.read_text())
-        for discipline in (aes / ".agents/skills/aes-engineering-discipline/SKILL.md",
-                           root / "AES-4/skills/aes-engineering-discipline/SKILL.md"):
-            self.assertIn("prohibits both `PASS` and `PASS WITH RESIDUAL RISK`",
-                          discipline.read_text())
-        auditor = root / "AES-4/agents/aes-auditor/agent.md"
-        self.assertIn("prohibits both PASS and PASS WITH RESIDUAL RISK", auditor.read_text())
+        self.assertIn(CURRENT_PROTOCOL, launcher.read_text())
+        from checkpoint_dispatch import load_bundle
+        record = load_bundle(aes)
+        self.assertEqual(record["protocol"], CURRENT_PROTOCOL)
+        self.assertNotIn("aes-auditor", record["roster"])
+        self.assertIn("aes-auditor", self.make().bundle["roster"])
 
     def test_bundled_dispatch_payload_without_dispatch(self):
         h = self.make()
@@ -271,8 +270,7 @@ class ProtocolTwo(unittest.TestCase):
         import json
         output = subprocess.check_output([sys.executable, "-B", str(aes/"work_dispatch.py")], text=True)
         payload = json.loads(output)
-        self.assertIn(PROTOCOL, payload["message"])
-        self.assertIn("Dispatch Remediator only for actionable findings",payload["message"])
+        self.assertIn(CURRENT_PROTOCOL, payload["message"])
         self.assertEqual(payload["model"],h.bundle["roster"]["aes-overseer"]["model"])
-        self.assertEqual(h.bundle["protocol"],PROTOCOL)
+        self.assertEqual(h.bundle["protocol"],CURRENT_PROTOCOL)
         self.assertIsNone(h.bundle["source_commit"])

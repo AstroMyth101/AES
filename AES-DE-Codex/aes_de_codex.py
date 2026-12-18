@@ -10,7 +10,7 @@ import tomllib
 
 ROLES = (
     "aes-overseer", "aes-analyst", "aes-implementer", "aes-red-reviewer",
-    "aes-remediator", "aes-blue-reviewer", "aes-auditor",
+    "aes-remediator", "aes-blue-reviewer",
 )
 BUNDLE = Path(__file__).resolve().parent
 SKILLS = BUNDLE / ".agents" / "skills"

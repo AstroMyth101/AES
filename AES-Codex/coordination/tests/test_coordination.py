@@ -259,7 +259,8 @@ class CoordinationChecks(unittest.TestCase):
         journal = recovery.Journal.create(self.root / "recovery.sqlite", storage_authorized=True,
                                           protected_roots=[self.project])
         run_id = journal.new_run(request="Synthetic coordination integration check", context=context,
-                                 authority=authority, roster=roster, mode="synthetic")
+                                 authority=authority, roster=roster, mode="synthetic",
+                                 protocol=recovery.PROTOCOL)
         journal.prepare(run_id, stage="analyst", operation_id="synthetic-intent",
                         context=context, authority=authority)
         self.store.ingest(event(run_id=run_id, kind="owner_decision"))

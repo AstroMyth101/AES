@@ -1,12 +1,12 @@
 # Host integration contract — no live connector included
 
-Status: approved reference contract 0.2 (AES-PROTOCOL-2). All interface names below are **application interfaces to implement**, not claims that Codex Cloud or ChatGPT Work exposes them today. Prior evidence is retained; current verification is synthetic only.
+Status: protocol-3 integration contract; protocol-1/2 histories retain their recorded semantics. All interface names below are **application interfaces to implement**, not claims that Codex Cloud or ChatGPT Work exposes them today. Prior evidence is retained; current verification is synthetic only.
 
 ## 1. Preserve AES authority
 
 The existing Overseer remains the sole AES operational coordinator. The root
 transports the request, approved checkpoint operations, and final report. The
-Auditor remains the only source of a technical verdict. Neither checkpoint code
+existing Overseer performs the final audit in protocol 3. Recorded protocol-1/2 runs retain the separate Auditor. Neither checkpoint code
 nor root transport acquires engineering or release authority.
 
 The current Overseer and Analyst have shell access disabled. Do not enable their
@@ -16,7 +16,7 @@ operations at the Overseer's request, within already authorized artifact
 locations. If that integration cannot be provided, report checkpoint persistence
 as unavailable. Conversation-only memory remains the existing behavior.
 
-The reference modules are packaged in the recovery directory beside the existing AES-DE-Codex launcher infrastructure. The generator and CLI entry point remain unchanged; the bundled role instructions and discipline use AES-PROTOCOL-2. Select recovery explicitly through an authorized host integration. The project and launcher instructions point to this contract.
+The reference modules are packaged in the recovery directory beside the existing AES-DE-Codex launcher infrastructure. The generator and CLI retain their entry points; new bundles use six-role AES-PROTOCOL-3. Select recovery explicitly through an authorized host integration. The project and launcher instructions point to this contract.
 
 ## 2. Required host capabilities
 
@@ -47,7 +47,11 @@ A callback that always returns True is not a production verifier.
 1. Re-read current authority and material input identity. Check the owner request,
    contract, source/role/doctrine identity, permissions, stage prerequisites,
    current workspace ownership, budgets, and persistent backoff.
-2. If a V2 repair has been definitively denied before any attempt reservation,
+2. For protocol 3, handle OVERSEER_ADJUDICATION with Journal.adjudicate and
+   OVERSEER_AUDIT with Journal.finalize_audit through this same trusted transport.
+   These are existing-coordinator operations, not new agent dispatches. Verify
+   source authority, current revision and artifact binding; retain the record.
+   If a V2 or V3 repair has been definitively denied before any attempt reservation,
    and independent review remains authorized, the host may verify the denial
    decision and call Journal.skip_pending_remediation with current context,
    authority, revision and decision reference. Durably publish that recorded
@@ -74,7 +78,8 @@ A callback that always returns True is not a production verifier.
 9. Publish that sealed checkpoint remotely before dispatching another role.
    A remote publication failure stops progression. Do not silently switch to
    local-only recovery while claiming remote durability.
-10. At the end, retain the Auditor's exact raw report and verdict. Forward the
+10. At the end, retain the exact raw audit report and verdict from the existing
+    Overseer for protocol 3, or the recorded Auditor for protocols 1/2. Forward the
     actual Overseer report under AES-PASSTHROUGH-1. Owner acceptance, release,
     publication, external messages, and payment remain separate actions.
 
@@ -159,7 +164,7 @@ The code accounts for **specialist dispatch reservations** per run: defaults are
 at 60 seconds and capped at 3,600 seconds. A failed or uncertain start retains
 its reservation. V2 enforces contract caps where smaller, including elapsed
 time and the 0–2 actual cycle cap. A clean run uses five specialist stages. A
-Red-clean run in which initial Blue finds a defect and two real repair cycles
+Historical V2 Red-clean run in which initial Blue finds a defect and two real repair cycles
 follow uses nine stages. An interrupted stage can consume multiple attempts
 but does not create more cycles. No-op skips consume neither.
 

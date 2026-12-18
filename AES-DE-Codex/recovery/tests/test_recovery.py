@@ -491,7 +491,7 @@ class RecoveryTests(unittest.TestCase):
             authority=h.authority), "artifact name")
         host_run = h.journal.new_run(
             request=ORIGINAL_REQUEST, context=h.context, authority=h.authority,
-            roster=h.bundle["roster"], mode="host")
+            roster=h.bundle["roster"], mode="host", protocol=h.protocol)
         h.reconcile(e, status="not_started")
         host_e = h.journal.prepare(host_run, stage="analyst", operation_id="host-op",
                                    context=h.current(), authority=h.authority)
@@ -503,7 +503,7 @@ class RecoveryTests(unittest.TestCase):
         h = self.h
         host_run = h.journal.new_run(
             request=ORIGINAL_REQUEST, context=h.context, authority=h.authority,
-            roster=h.bundle["roster"], mode="host")
+            roster=h.bundle["roster"], mode="host", protocol=h.protocol)
         e = h.journal.prepare(host_run, stage="analyst", operation_id="host-label",
                               context=h.current(), authority=h.authority)
         receipt = h.receipt(e, status="running")

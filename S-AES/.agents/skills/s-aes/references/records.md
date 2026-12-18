@@ -63,6 +63,10 @@ On completion: results, evidence, mutations, open findings,
 
 ```text
 Stable finding ID / severity:
+Exposure / realistic trigger and safeguards:
+Confidence and evidence-strength rationale:
+Materiality / smallest correction and added complexity:
+Overseer decision FIX | DEFER | DISMISS | INVESTIGATE | BLOCK and rationale:
 Requirement or invariant:
 Artifact revision / environment:
 Primary observation, check and result:
