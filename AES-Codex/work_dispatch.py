@@ -5,7 +5,7 @@ import tomllib
 
 BUNDLE = Path(__file__).resolve().parent
 ROLES = ("aes-overseer", "aes-analyst", "aes-implementer", "aes-red-reviewer",
-         "aes-remediator", "aes-blue-reviewer", "aes-auditor")
+         "aes-remediator", "aes-blue-reviewer")
 
 
 def role_assignment(name):

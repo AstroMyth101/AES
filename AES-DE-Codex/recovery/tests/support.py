@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import tempfile
 
-from aes_recovery import Journal, WRITERS, LEGACY_PROTOCOL, PROTOCOL, canonical, digest, object_digest, snapshot_directory
+from aes_recovery import Journal, WRITERS, LEGACY_PROTOCOL, PROTOCOL, CURRENT_PROTOCOL, canonical, digest, object_digest, snapshot_directory
 from checkpoint_dispatch import load_bundle, bound_roster
 
 FIXTURE = Path(__file__).parent / "fixtures/upstream/AES-DE-Codex"
@@ -24,6 +24,12 @@ class Harness:
                           "project_write": True, "gates": {}}
         self.protocol = protocol
         self.bundle = load_bundle(FIXTURE if protocol == LEGACY_PROTOCOL else Path(__file__).resolve().parents[2])
+        if protocol == PROTOCOL:
+            # A minimal recorded legacy actor for P2 state-machine tests.
+            # Its message is synthetic, not a live installation or new role.
+            auditor = deepcopy(self.bundle["roster"]["aes-overseer"])
+            auditor.update(task_name="aes_auditor", message="Synthetic recorded P2 Auditor")
+            self.bundle["roster"]["aes-auditor"] = auditor
         self.context = {"workspace_id": str(self.workspace.resolve()),
                         "workspace_sha256": self.fingerprint(),
                         "source_identity": "synthetic:isolated-fixture",
@@ -40,7 +46,7 @@ class Harness:
             "verification": {"V-001": "Inspect synthetic fixture postconditions."},
             "owner_gates": {}, "known_unknowns": [],
             "risk_class": "LOW", "scope_boundary": "Temporary fixture only."}
-        if protocol == PROTOCOL:
+        if protocol in {PROTOCOL, CURRENT_PROTOCOL}:
             self.contract.update(
                 assurance_pathway="LIGHTWEIGHT", risk_rationale="Reversible synthetic fixture only.",
                 completion_criteria={"C-001": {"condition": "Fixture evidence exists.", "verification": ["V-001"]}},

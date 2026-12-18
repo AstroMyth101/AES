@@ -78,6 +78,14 @@ Obtain a fresh, independent acceptance assessment after consequential integratio
 
 An unresolved critical finding requires HALT for the affected work. Missing mandatory evidence prohibits both passing verdicts. A technical pass supplies no additional publication or release authorization. If no independent assessor is available, report that gap, preserve useful work and do not invent an assessor or verdict.
 
+## Materiality and review convergence
+
+Treat review findings as evidence for a decision. Separate consequence/severity, realistic exposure, evidence state, confidence with rationale and proposed disposition. Use the existing evidence vocabulary; a speculative concern is an evidence limitation, not a severity. Do not invent probability estimates. Require a connection to an actual requirement, supported operating condition or credible material hazard.
+
+Adjudicate findings as FIX, DEFER, DISMISS, INVESTIGATE or BLOCK with concise rationale and primary evidence. Only FIX authorizes a bounded correction; DEFER/DISMISS cannot waive a mandatory acceptance condition. INVESTIGATE receives a finite evidence-producing action and stopping rule. Preserve original findings, dissent and any authorized risk acceptance.
+
+Prefer the smallest adequate correction and account for the complexity and regression risk it adds. Reopen a resolved issue only when evidence, artifacts or assumptions change. Stop optional review and hardening when acceptance evidence is sufficient. These rules add no mandatory specialist, fixed stage sequence, extra owner-approval chain or universal remediation-cycle ceiling. The existing independent acceptance requirement still applies to the final artifact.
+
 ## Remediation and stopping
 
 Manage remediation adaptively; there is no universal two-cycle ceiling. Before each attempt, identify the unresolved condition, a changed hypothesis or useful intervention, expected distinguishing evidence, authorized mutation scope and allocation from the remaining budget. Count failed and interrupted attempts; reconcile uncertain effects before retrying.

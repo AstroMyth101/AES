@@ -1,6 +1,8 @@
 # A.E.S. Gemini 4 Runtime & Model Allocation Reference
 
-**Protocol:** `AES-PROTOCOL-2`
+**New-run protocol:** `AES-PROTOCOL-3`
+
+The telemetry below describes the recorded 2.36.0 model migration. The legacy Auditor row is retained as historical allocation evidence; protocol-3 new runs use the existing Overseer for final audit and do not dispatch that role. Recheck host support before execution.
 **Migration Date:** 2026-11-29  
 **Verified Antigravity Runtime:** `2.36.0` (`LS_VERSION=hub-2.36.0`, `Antigravity.exe` `2.36.0.0`)
 
@@ -26,7 +28,7 @@ Empirical primary telemetry from live `.system_generated/logs/transcript.jsonl` 
 
 ---
 
-## 2. Final A.E.S. Gemini 4 Model Allocation Matrix
+## 2. Recorded A.E.S. Gemini 4 Model Allocation Matrix
 
 | Agent | Role | Previous `model:` | New `model:` | Target Runtime Model (Host = Neon High) | Reasoning Level | Rationale |
 |---|---|---|---|---|---|---|
@@ -50,5 +52,5 @@ When a new Gemini generation or Antigravity runtime releases:
 1. Run 4 minimal 1-line `research` subagent probes (`inherit`, `flash_lite`, `flash`, `pro`) and inspect `.system_generated/logs/transcript.jsonl` `"model"` fields (never rely on self-reported identities or outdated docs).
 2. Check whether `agent.md` has added explicit model-ID or thinking-level fields.
 3. Verify native tool-name compatibility and UTF-8 without BOM encoding on all manifests.
-4. Update only the tier/model mapping and reference matrix without altering `AES-PROTOCOL-2` roles, single-writer invariants, or audit verdicts.
+4. Update only the tier/model mapping and reference matrix without implicitly changing the bound run protocol, single-writer invariants, or audit verdict semantics.
 5. Restart Antigravity and run the synthetic A.E.S. validation task with an intentional defect before recertifying.

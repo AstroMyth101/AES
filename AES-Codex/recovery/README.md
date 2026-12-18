@@ -1,6 +1,6 @@
 # AES-Codex checkpoint and recovery extension
 
-Status: owner-approved reference extension; AES-PROTOCOL-2 applied 2026-12-11.
+Status: approved protocol-3 implementation for new runs; historical protocol-1/2 behavior retained. Live host qualification remains outstanding.
 Host integration remains explicit and separate from the assignment transport.
 
 ## Available capabilities
@@ -23,7 +23,7 @@ or distributed writer fence is supplied by this reference extension.
 
 ## Entry points
 
-From AES-Codex, preview the unchanged configured assignment without launching it:
+From AES-Codex, preview the configured assignment without launching it:
 
 ~~~sh
 python3 -B recovery/checkpoint_dispatch.py preview --bundle . --role aes-blue-reviewer
@@ -43,7 +43,7 @@ The context and authority objects must come from the current trusted host. A
 permissive JSON file is not an authorization grant or proof of runtime identity.
 Neither command dispatches an agent.
 
-The original command remains available and unchanged:
+The original entry point remains available; new bundles omit the standalone Auditor:
 
 ~~~sh
 python3 -B work_dispatch.py
@@ -66,6 +66,8 @@ The host imports Journal from aes_recovery.py. Its lifecycle methods are:
 | seal | Validate the evidence envelope and ownership prerequisites; it does not certify engineering success. |
 | reconcile_terminal | Account for a proven terminated/interrupted attempt and its mutations before a same-stage retry. |
 | skip_pending_remediation | Record an explicitly denied, never-attempted V2 repair without consuming a cycle or dropping independent review. |
+| adjudicate | Record the existing Overseer's finding decisions; choose repair or closeout without spawning an agent. |
+| finalize_audit | Validate and preserve the existing Overseer's final report and audit duties without a specialist attempt. |
 | plan | Return a deterministic read-only next-action decision. |
 | record_coordinator | Preserve Overseer provenance separately from specialist attempt accounting. |
 | export_snapshot | Publish a consistent local snapshot in quarantine; establish no off-host durability claim. |
@@ -76,8 +78,8 @@ the doctrine to fresh role contexts. The original dispatcher is pinned by its
 Git blob identity; changing it requires an explicit compatibility review.
 
 Keep the checkpoint operation behind the current host's authorization and receipt
-verification. Retain the Overseer's existing orchestration authority and the
-Auditor's technical authority. Do not enable shell/apps/plugins for restricted
+verification. For protocol 3 the existing Overseer owns orchestration and final audit;
+protocol-1/2 runs retain their recorded Auditor authority. Do not enable shell/apps/plugins for restricted
 roles to make the journal accessible.
 
 Read [HOST_INTEGRATION.md](HOST_INTEGRATION.md) before connecting any live runtime
@@ -86,14 +88,48 @@ capability is unavailable, report that specific block. Do not manufacture a
 receipt, infer a stopped writer from a timeout, relaunch an uncertain attempt, or
 silently continue while claiming durability.
 
+## Protocol 3 review and closeout
+
+New runs use six configured roles, with three specialist dispatches on a clean
+path: Analyst, Implementer and Red. The existing Overseer adjudicates and audits;
+no second Overseer or standalone Auditor is launched for closeout.
+
+Red and Blue provide a review_summary with status COMPLETE, BLOCKED or
+INCONCLUSIVE, workspace_sha256 and evidence_refs, plus a verification_ledger
+accounting for every V obligation. An empty ledger alone is not a clean review.
+Completed reports can disclose missing evidence; such evidence still prevents PASS.
+
+After sealing Red or Blue, plan returns OVERSEER_ADJUDICATION. Call adjudicate
+with decisions for every open finding, an attributable decision_ref,
+current_context, current authority and expected_revision. Each decision contains
+disposition (FIX, DEFER, DISMISS, INVESTIGATE or BLOCK), reason and evidence_refs.
+Only explicit FIX IDs may be assigned to the Remediator. Actual repair always
+routes to fresh independent Blue. An incomplete report or investigation leads
+to closeout with an evidence gap; it cannot be presented as a clean pass.
+
+When plan returns OVERSEER_AUDIT, the same Overseer calls finalize_audit through
+bounded host transport. Supply report bytes, audit_record, current_context,
+authority and expected_revision. Optional evidence contains additional primary
+bytes whose digests the audit references. The record retains all existing audit
+obligations and adds scope, mutation_accounting, residual_risk, evidence_gaps,
+basis and the exact finding_dispositions. Finalization consumes no child attempt.
+A technical verdict still grants no owner release authority.
+
+The small routing policy is maintained in core/policy.py at repository root and
+copied into each portable bundle by scripts/sync_profile_code.py. The standard
+recovery engine and Work assignment generator are also generated into the economic
+profile. Use --check to detect drift; historical fixture bytes are never regenerated.
+Prompt restrictions and JSON validation are not live host isolation or proof that
+a reviewer's claim is true. A trusted host adapter remains required for live recovery.
+
 ## Preserved assurance and quota rules
 
-A new run defaults to AES-PROTOCOL-2. Pass the protocol from `load_bundle`
+A new run defaults to AES-PROTOCOL-3. Pass the protocol from `load_bundle`
 when opening a new run for an explicitly pinned bundle. The journal binds the
 original request, contracts, evidence and roster; a version selector never
 updates an already-running journal.
 
-V2 routing: Analyst → Implementer → Red → authorized actionable repair if
+Historical V2 routing: Analyst → Implementer → Red → authorized actionable repair if
 needed → independent Blue → Auditor, with fresh Blue after each actual repair.
 After clean Red, `blue_initial` can discover a blocker and still reach
 `remediator_1` then `remediator_2` if the contract permits. A skipped stage
@@ -120,7 +156,7 @@ The host must verify the denial and separately authorize subsequent dispatches.
 Stored records without a protocol marker are legacy V1. Keep their immutable
 receipts and route unchanged (including the original first Remediator stage);
 do not relabel an old run, convert its stages, or reuse its evidence under
-changed bundle context. To use V2 on subsequent work, start a separately
+changed bundle context. To use V3 on subsequent work, start a separately
 authorized run using the new bundle. SQLite schema and historical hashes are
 unchanged.
 

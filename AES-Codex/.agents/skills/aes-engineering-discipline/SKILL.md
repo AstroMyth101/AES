@@ -5,7 +5,9 @@ description: Mandatory engineering doctrine for AstroMyth Engineering Squad (A.E
 
 # A.E.S. Engineering Discipline
 
-Protocol: `AES-PROTOCOL-2`
+Protocol: `AES-PROTOCOL-3`
+
+This revision moves audit duties into the existing Overseer and makes Remediator and Blue conditional. Recorded AES-PROTOCOL-1/2 runs retain their original role and recovery semantics; do not migrate an active run implicitly.
 
 This skill defines HOW AstroMyth Engineering Squad work is performed. It is mandatory for every A.E.S. run and may also be invoked independently for ordinary engineering work.
 
@@ -44,13 +46,15 @@ Use the existing verification vocabulary when available: `Not Performed`, `Parti
 
 ## 2. Canonical lifecycle
 
-`UNDERSTAND -> CONTRACT -> INSPECT -> IMPLEMENT -> VERIFY -> RED -> [REMEDIATE IF AUTHORIZED AND ACTIONABLE] -> BLUE -> AUDIT -> REPORT`
+`UNDERSTAND -> CONTRACT -> INSPECT -> IMPLEMENT -> VERIFY -> RED -> OVERSEER ADJUDICATION -> [AUTHORIZED REPAIR -> FRESH BLUE] -> OVERSEER AUDIT -> REPORT`
+
+A completed Red review with zero findings skips both Remediator and Blue. Record each skipped stage and its reason; never mark it as executed or passed. Missing, failed, interrupted or inconclusive review is not a clean result. Audit is a function of the existing Overseer, not a separately dispatched Auditor.
 
 No stage may erase an earlier stage's material evidence.
 
 ### Assurance pathway
 
-- **LIGHTWEIGHT (LOW only):** small, reversible and narrowly scoped, with no material impact on security, authorization, sensitive data, money, persistence, compatibility or releases. Keep a compact contract and one evidence chain. Red, independent Blue and Audit still run in an authorized formal AES engagement. One targeted check can satisfy multiple obligations when its evidence genuinely covers them.
+- **LIGHTWEIGHT (LOW only):** small, reversible and narrowly scoped, with no material impact on security, authorization, sensitive data, money, persistence, compatibility or releases. Keep a compact contract and one evidence chain. Independent Red and Overseer audit still run; Blue runs after an actual repair. The Analyst remains part of this conventional profile. One targeted check can satisfy multiple obligations when its evidence genuinely covers them.
 - **STANDARD (LOW or MODERATE):** contract traceability, relevant integration or entry-point checks, and regression evidence against affected invariants.
 - **ENHANCED (HIGH or CRITICAL):** explicit evidence for hazardous or irreversible paths, representative runtime and failure/recovery checks as applicable, independent scrutiny of the checks, and all existing owner/security/release gates. No evidence waiver.
 
@@ -132,8 +136,8 @@ After mutation: inspect resulting state/diff; account for every material change;
 - AES Red Reviewer: READ ONLY.
 - AES Remediator: WRITER B.
 - AES Blue Reviewer: READ ONLY.
-- AES Auditor: READ ONLY.
-- AES Overseer: orchestration only; no engineering mutation.
+- AES Overseer: orchestration, adjudication and read-only final audit; no engineering mutation.
+- AES Auditor: legacy role for recorded AES-PROTOCOL-1/2 runs only.
 
 Implementer and Remediator must never concurrently own shared mutable state.
 
@@ -145,42 +149,61 @@ Implementation completion is not certification. Tests may not be weakened merely
 
 ## 8. Adversarial review discipline
 
-Red Reviewer attempts falsification rather than confirmation. Search for the cheapest convincing counterexample.
+Red attempts falsification within the contract and declared review budget. Search for the cheapest convincing counterexample to a material claim. Inspect relevant supported entry points, plausible failures, affected invariants and the ability of verification to expose defects. Green tests alone do not establish broader correctness; neither does a long inventory of hypothetical failures establish useful review.
 
-Inspect the authorized code and its stated requirements for invalid assumptions, alternate entry points, boundary conditions, restart behavior, concurrency, unsafe defaults, partial failures, misleading tests and unintended mutations. Use source evidence and ordinary, non-destructive functional examples for findings. Review access-control and security-sensitive logic defensively and document fixes.
+Prioritize findings by credible consequence and actual exposure. State the supported path and conditions that make a concern relevant. A rare but credible catastrophic failure deserves attention; unsupported scenarios do not become mandatory work merely because they can be imagined. Stop optional analysis when the contract's evidence is sufficient. Report coverage and unknowns honestly.
 
-Green tests do not end adversarial review.
+Record review_summary.status as COMPLETE, BLOCKED or INCONCLUSIVE, review_summary.workspace_sha256 for the assessed artifact, evidence_refs for primary evidence and a verification_ledger entry for every V-* obligation. Report completion and acceptance success are distinct: a complete report can identify missing mandatory evidence, which still prevents a pass.
 
-## 9. Findings Ledger
+A reviewer reports findings and proposed dispositions; the Overseer controls their disposition and any repair dispatch. Review may not expand the objective, add speculative requirements, or demand a general redesign. New unrelated issues normally go to the existing backlog unless they affect current mandatory acceptance. Preserve dissent and original evidence.
 
-Every material Red finding gets an immutable ID:
+## 9. Findings Ledger and materiality decision
+
+Every reported finding has a stable ID and separate dimensions:
 
 ```text
 EA-F001
+Requirement / invariant and artifact revision / location:
+Evidence state: Observed | Verified | Inferred | Claimed | Assumed | Unknown / Unresolved
+Primary evidence and reproduction, or exact limitation:
 Severity: Critical | High | Moderate | Low
-Requirement:
-Invariant:
-Evidence:
-Observed behavior or safe example:
-Impact:
+Exposure: supported path, realistic trigger and existing safeguards
+Confidence: Low | Moderate | High | Very High; rationale
+Impact and materiality to this mission:
+Smallest adequate correction and added complexity / regression risk:
 Required closure evidence:
+Recommended disposition: FIX | DEFER | DISMISS | INVESTIGATE | BLOCK
+Overseer decision, rationale and applicable authority:
 ```
+
+Severity describes consequence; confidence describes evidence strength; exposure describes when the issue can occur. A speculative concern is an evidence limitation, not a severity. Do not invent numerical probabilities or change evidence taxonomy.
+
+The Overseer explicitly adjudicates findings before repair. FIX requires a material, actionable, in-scope correction and current write authority. DEFER records a nonblocking issue and permitted residual risk; DISMISS requires evidence that the concern is invalid or inapplicable. Neither can waive a mandatory acceptance obligation. INVESTIGATE defines one bounded evidence-producing action and stopping condition; it does not authorize a repair. BLOCK preserves an unresolved acceptance or authority barrier. A reviewer's recommendation alone grants no mutation authority.
 
 ## 10. Remediation discipline
 
-Allowed dispositions: `REPAIRED`, `NOT REPRODUCED`, `INVALID FINDING`, `BLOCKED`, `ACCEPTED RISK`.
+Execute only finding IDs with the Overseer's FIX decision and bounded authorized scope. Choose the smallest adequate correction; avoid unrelated abstractions, refactors and hardening.
+
+Repair outcomes, distinct from the Overseer's routing decision: `REPAIRED`, `NOT REPRODUCED`, `INVALID FINDING`, `BLOCKED`, `ACCEPTED RISK`.
 
 For each finding record disposition, change, verification, evidence, and residual risk. `INVALID FINDING` requires evidence. `NOT REPRODUCED` does not erase a finding. `ACCEPTED RISK` does not invent owner authorization. Do not weaken verification to manufacture closure.
 
 ## 11. Blue review discipline
 
-Blue Reviewer first independently classifies every finding as `CLOSED`, `STILL OPEN`, `INCONCLUSIVE`, or `BLOCKED`; then searches for regressions across requirements/invariants. New defects get new immutable IDs.
+After each actual repair, a fresh read-only Blue reviewer independently checks the corrected findings and plausible regressions in affected requirements and invariants. Bind the assessment to the resulting artifact revision. Preserve DEFER/DISMISS decisions as attributed adjudications; examine their evidence where the repair affects them rather than silently converting deferred items into repaired defects.
 
-## 12. Bounded remediation loop
+Classify claimed repairs as `CLOSED`, `STILL OPEN`, `INCONCLUSIVE` or `BLOCKED`, with evidence. New material findings get new immutable IDs and return to Overseer adjudication. Blue does not launch a new repair or extend scope. Do not dispatch Blue merely to fill a stage after a clean Red review.
 
-An eligible repair has a concrete unresolved finding, a bounded in-scope proposed change and present write authority. Do not dispatch Remediator to declare a no-op, gather audit evidence, or repair outside scope. Record the reason and preserve the findings in the existing Resolution Matrix; no Writer B ownership and no cycle consumed. Blue independently reviews current evidence even after a skip, and can introduce a finding that justifies the first actual cycle.
+## 12. Conditional routing and bounded remediation
 
-After each actual Remediator stage, require Writer B relinquishment and a fresh independent Blue review. Consume only actual remediation cycles, with a strict ceiling of two or the lower Task Contract budget. Interrupted attempts must be reconciled before retrying the same cycle; re-dispatch cannot reset the cycle or attempt budget. Audit follows Blue when there is no authorized useful repair or the ceiling is reached. Report remaining blockers without assigning Auditor work to another role.
+- Completed Red with zero findings: record Remediator and Blue as skipped, then perform Overseer audit. The review must cover the current artifact and required review scope; an empty or failed report cannot satisfy this branch.
+- Findings present: the Overseer records FIX, DEFER, DISMISS, INVESTIGATE or BLOCK for each. Dispatch Remediator only for FIX decisions with current authority, bounded scope and an available cycle.
+- No FIX decisions and all findings permissibly DEFERRED or DISMISSED: skip Remediator and Blue and proceed to Overseer audit. Preserve the evidence and rationale under the approved no-FIX policy described in the migration guide. An unresolved mandatory obligation still prevents a passing verdict.
+- INVESTIGATE, BLOCK, incomplete review or missing mandatory evidence: resolve the specific gap within scope and budget, or report it. Do not infer a clean pass or dispatch a writer just to gather audit evidence.
+
+After each actual repair require Writer B relinquishment and a fresh independent Blue review. Consume only actual remediation cycles, with a strict ceiling of two or the lower Task Contract budget. Skips do not consume cycles. Interrupted attempts require reconciliation before retry; re-dispatch cannot reset consumed attempts or budgets. New Blue findings return to explicit adjudication.
+
+Do not reopen a resolved finding without new evidence, a changed artifact or an invalidated assumption. A material change reopens affected review coverage. Stop optional work once mandatory acceptance evidence is sufficient. At the real budget or cycle limit, the Overseer audits the actual result and reports unresolved defects or missing evidence without manufacturing success.
 
 ## 13. Verification-strength matching
 
@@ -199,7 +222,7 @@ Prefer primary tool output. Do not fabricate hashes, test counts, command output
 
 ## 15. Audit discipline
 
-Auditor independently checks every `R-*`, `P-*`, `I-*`, mandatory `V-*`, blocking `EA-F*`, mutation accounting, unresolved contradictions, evidence-to-conclusion strength, residual risk, and scope.
+The existing Overseer performs the final audit and issues the technical verdict. Check every `R-*`, `P-*`, `I-*`, mandatory `V-*`, blocking `EA-F*`, finding dispositions, mutation accounting, unresolved contradictions, evidence-to-conclusion strength, residual risk and scope. Inspect primary evidence through available read-only means or authorized coordinator transport. This consolidation does not make the Overseer's own claims independent evidence and does not authorize project writes. Red and, after repair, Blue supply the independent technical assessment. Preserve their original findings and dissent.
 
 Allowed verdicts only:
 
@@ -213,11 +236,11 @@ Allowed verdicts only:
 
 ## 16. Fail closed
 
-Missing mandatory stages must be explicit: no contract -> blocked; uncertain interrupted writer -> partial/state inspection required; no Red -> independent adversarial review not performed; no remediation when needed -> remediation required; no Blue -> closure not verified; no Auditor -> not certified. Never degrade silently.
+Missing mandatory obligations must be explicit: no contract -> blocked; uncertain writer -> state inspection required; no completed Red -> review incomplete; demonstrated acceptance-blocking defect -> remediation required; no fresh Blue after actual repair -> closure unverified; no Overseer audit -> final assessment incomplete. A permitted clean-review skip is not missing evidence. An unavailable tool or incomplete review is an evidence/runtime limitation, not proof of a product defect. Never degrade silently.
 
 ## 17. Reviewer independence
 
-Red gets neutral task/contract/state/evidence, not a success narrative. Blue receives findings and resolution because closure requires them. Auditor receives the provenance chain but independently inspects primary evidence required for its verdict. Same-source agreement is not automatically independent model-diverse corroboration.
+Red gets neutral task/contract/state/evidence, not a success narrative. Blue receives findings, authorized FIX decisions and resolution evidence because closure requires them. The Overseer audits the provenance chain and decisive primary evidence; reviewing a worker's log is not independent reproduction. Separate authorship from technical review. Same-source agreement is not automatically independent model-diverse corroboration.
 
 ## 18. Reporting discipline
 
@@ -275,4 +298,4 @@ For a material choice, record an Architecture Decision Record (ADR), or the equi
 - For migration: measurable benefit over retaining the stack, migration/operating costs, compatibility and data-preservation obligations, rollback or recovery plan, verification, and existing owner gates.
 - Conditions that would justify revisiting the decision.
 
-Place the record with the project's existing architecture records and reference it from the Task Contract and Assurance Packet when applicable. Carry the applicable requirements and decision evidence through specialist handoffs. Reviewers check feasibility, evidence and tradeoffs within their existing roles; only the Auditor issues the technical verdict, and owner authorization remains separate. Do not migrate working software for novelty alone or treat approval of this doctrine as approval to change a product's stack.
+Place the record with the project's existing architecture records and reference it from the Task Contract and Assurance Packet when applicable. Carry the applicable requirements and decision evidence through specialist handoffs. Reviewers check feasibility, evidence and tradeoffs within their existing roles; the Overseer issues the technical verdict after the consolidated audit, and owner authorization remains separate. Do not migrate working software for novelty alone or treat approval of this doctrine as approval to change a product's stack.
