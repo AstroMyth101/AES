@@ -8,7 +8,7 @@ The conventional platform packages include the `epistemic-confidence` and `agent
 
 ## AES-4 for Antigravity
 
-Copy the six active role directories from `AES-4/agents` into `~/.gemini/config/agents` and all four directories from `AES-4/skills` into `~/.gemini/config/skills`. The active roles are Overseer, Analyst, Implementer, Red Reviewer, Remediator and Blue Reviewer. Keep the legacy `aes-auditor` definition with its original protocol only when resuming recorded older runs. Preserve any existing local customizations when installing. After reloading the agent definitions, invoke `/aes-squad` with your task. The bundled runtime reference describes the model tiers recorded for Antigravity 2.36.0.
+Copy the six active role directories from `AES-4/agents` into `~/.gemini/config/agents` and all four directories from `AES-4/skills` into `~/.gemini/config/skills`. The active roles are Overseer, Analyst, Implementer, Red Reviewer, Remediator and Blue Reviewer. Keep the legacy `aes-auditor` definition with its original protocol only when resuming recorded older runs. Preserve any existing local customizations when installing. After reloading the agent definitions, invoke `/aes-squad` with your task. The bundled runtime reference targets Gemini 4 Helium for execution tiers alongside the platform mechanics recorded for Antigravity 2.36.0; live Helium telemetry remains unverified.
 
 ## AES-Codex
 

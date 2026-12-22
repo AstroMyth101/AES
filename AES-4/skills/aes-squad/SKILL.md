@@ -21,9 +21,9 @@ In Google Antigravity 2.36.0+, A.E.S. uses native tier routing and parent-model 
 
 - **Recommended host model (default):** `Gemini 4 Neon (High)` in standalone agent mode.
   - `aes-overseer`, `aes-red-reviewer` and `aes-blue-reviewer` use `model: inherit` (inheriting the host's Gemini 4 Neon High).
-  - `aes-analyst` and `aes-implementer` use `model: flash` (resolving to `gemini-4-hydrogen-tiered-high`).
-  - `aes-remediator` uses `model: pro` (resolving to `gemini-4-hydrogen-tiered-xhigh`).
-- **High-stakes escalation profile:** Select `Gemini 4 Carbon (Medium)` or `Gemini 4 Carbon (High)` in the host UI before invoking `/aes-squad` for critical architecture, security, or deep root-cause tasks. The three active `inherit` governance/review roles automatically scale to Carbon while execution roles remain quota-efficient on Hydrogen.
+  - `aes-analyst` and `aes-implementer` use `model: flash` (targeting Gemini 4 Helium `high`; verify actual runtime resolution in `transcript.jsonl`).
+  - `aes-remediator` uses `model: pro` (targeting Gemini 4 Helium `xhigh`; verify actual runtime resolution in `transcript.jsonl`).
+- **High-stakes escalation profile:** Select `Gemini 4 Carbon (Medium)` or `Gemini 4 Carbon (High)` in the host UI before invoking `/aes-squad` for critical architecture, security, or deep root-cause tasks. The three active `inherit` governance/review roles automatically scale to Carbon while execution roles remain quota-efficient on Gemini 4 Helium.
 - **Avoid deprecated / legacy models:** Do not select `Gemini 4 Argon` (scheduled for Antigravity UI retirement) or legacy Gemini 3.x models.
 - **Orchestrator mode caveat:** Running `/aes-squad` from Antigravity Orchestrator mode can cause `inherit` roles to track whichever phase model is active; prefer standalone agent mode (`Gemini 4 Neon (High)` or `Gemini 4 Carbon`) for deterministic A.E.S. provenance.
 

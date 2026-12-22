@@ -2,21 +2,21 @@
 
 **New-run protocol:** `AES-PROTOCOL-3`
 
-The telemetry below describes the recorded 2.36.0 model migration. The legacy Auditor row is retained as historical allocation evidence; protocol-3 new runs use the existing Overseer for final audit and do not dispatch that role. Recheck host support before execution.
-**Migration Date:** 2026-11-29  
-**Verified Antigravity Runtime:** `2.36.0` (`LS_VERSION=hub-2.36.0`, `Antigravity.exe` `2.36.0.0`)
+The allocation below updates AES-4 execution tiers to target Gemini 4 Helium (replacing the retired execution model). Platform mechanics (manifest precedence, caching, and tool normalization) were originally verified on Antigravity `2.36.0`; live `.system_generated/logs/transcript.jsonl` probes have not yet been executed to verify exact Gemini 4 Helium tier-alias resolution on the current host. The legacy Auditor row is retained as historical allocation evidence; protocol-3 new runs use the existing Overseer for final audit and do not dispatch that role. Recheck host support before execution.
+**Target Update Date:** 2026-12-22  
+**Baseline Mechanics Runtime:** `2.36.0` (`LS_VERSION=hub-2.36.0`, `Antigravity.exe` `2.36.0.0`); **Helium Live Telemetry:** Unverified (run Section 4 probes before certifying)
 
 ---
 
-## 1. Verified Antigravity 2.36.0 Subagent Model Resolution
+## 1. Target Antigravity Subagent Model Resolution
 
-Empirical primary telemetry from live `.system_generated/logs/transcript.jsonl` `"model"` records in Antigravity `2.36.0` established:
+Target tier-alias mapping for AES-4 (verify actual `"model"` strings from live `.system_generated/logs/transcript.jsonl` records per Section 4 before certification):
 
-| Tier Alias (`agent.md` / `invoke_subagent`) | Observed Runtime `"model"` (Parent = `gemini-4-neon-high`) | Model Family & Reasoning | Notes |
+| Tier Alias (`agent.md` / `invoke_subagent`) | Target Runtime `"model"` (Parent = `gemini-4-neon-high`) | Model Family & Reasoning | Notes |
 |---|---|---|---|
 | `inherit` | `gemini-4-neon-high` | Inherits parent model & reasoning level | Scales automatically with host UI (`Neon High` default; `Carbon Medium/High` on escalation). |
-| `pro` | `gemini-4-hydrogen-tiered-xhigh` | Gemini 4 Hydrogen (`xhigh`) | Does **not** resolve to Gemini 4 Neon or Carbon. |
-| `flash` | `gemini-4-hydrogen-tiered-high` | Gemini 4 Hydrogen (`high`) | Fast, quota-efficient Gemini 4 execution tier. |
+| `pro` | Gemini 4 Helium (`xhigh`; runtime `"model"` ID unverified) | Gemini 4 Helium (`xhigh`) | Does **not** resolve to Gemini 4 Neon or Carbon; verify exact runtime `"model"` string via `transcript.jsonl`. |
+| `flash` | Gemini 4 Helium (`high`; runtime `"model"` ID unverified) | Gemini 4 Helium (`high`) | Fast, quota-efficient Gemini 4 execution tier; verify exact runtime `"model"` string via `transcript.jsonl`. |
 | `flash_lite` | `gemini-3.5-flash-lite` | Legacy Gemini 3.5 Flash-Lite | Not Gemini 4; excluded from A.E.S. |
 
 ### Key Platform Behaviors & Limitations
@@ -28,16 +28,16 @@ Empirical primary telemetry from live `.system_generated/logs/transcript.jsonl` 
 
 ---
 
-## 2. Recorded A.E.S. Gemini 4 Model Allocation Matrix
+## 2. Target A.E.S. Gemini 4 Model Allocation Matrix
 
 | Agent | Role | Previous `model:` | New `model:` | Target Runtime Model (Host = Neon High) | Reasoning Level | Rationale |
 |---|---|---|---|---|---|---|
-| `aes-overseer` | Commander & Orchestrator | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Prevents silent downgrade to Hydrogen XHigh; passes Neon/Carbon down inheritance chain to review/audit roles. |
-| `aes-analyst` | Read-Only Contract Specialist | `flash` | `flash` | `gemini-4-hydrogen-tiered-high` | `high` | Uses the flash tier to extract the task requirements and constraints. |
-| `aes-implementer` | Writer A (Implementation) | `flash` | `flash` | `gemini-4-hydrogen-tiered-high` | `high` | High tool-call volume; fast Gemini 4 Hydrogen execution; creates genuine model diversity vs Neon Red Reviewer. |
-| `aes-red-reviewer` | Read-Only Adversarial Review | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Writer A uses Hydrogen. The reviewer inherits the host model, so the two use different model families when the host is Neon or Carbon. |
-| `aes-remediator` | Writer B (Remediation) | `flash` | `pro` | `gemini-4-hydrogen-tiered-xhigh` | `xhigh` | Steps up reasoning depth (`xhigh`) over Writer A (`high`) to close Red findings while staying on Hydrogen and preserving model diversity vs Neon Blue/Auditor. |
-| `aes-blue-reviewer` | Read-Only Closure & Regression | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Independent frontier closure/regression verification against Hydrogen XHigh Writer B. |
+| `aes-overseer` | Commander & Orchestrator | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Prevents silent downgrade to Helium XHigh; passes Neon/Carbon down inheritance chain to review/audit roles. |
+| `aes-analyst` | Read-Only Contract Specialist | `flash` | `flash` | Gemini 4 Helium (`high`, unverified runtime ID) | `high` | Uses the flash tier to extract the task requirements and constraints. |
+| `aes-implementer` | Writer A (Implementation) | `flash` | `flash` | Gemini 4 Helium (`high`, unverified runtime ID) | `high` | High tool-call volume; fast Gemini 4 Helium execution; creates genuine model diversity vs Neon Red Reviewer. |
+| `aes-red-reviewer` | Read-Only Adversarial Review | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Writer A uses Helium. The reviewer inherits the host model, so the two use different model families when the host is Neon or Carbon. |
+| `aes-remediator` | Writer B (Remediation) | `flash` | `pro` | Gemini 4 Helium (`xhigh`, unverified runtime ID) | `xhigh` | Steps up reasoning depth (`xhigh`) over Writer A (`high`) to close Red findings while staying on Helium and preserving model diversity vs Neon Blue/Auditor. |
+| `aes-blue-reviewer` | Read-Only Closure & Regression | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Independent frontier closure/regression verification against Helium XHigh Writer B. |
 | `aes-auditor` | Read-Only Final Certifier | `pro` | `inherit` | `gemini-4-neon-high` (or Carbon) | Parent (`high`) | Highest-consequence governance boundary; full frontier judgment on Neon High (or Carbon on escalation). |
 
 ---
