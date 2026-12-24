@@ -10,7 +10,7 @@ This is the operating and migration guide for the approved AES-PROTOCOL-3 workfl
 - Only authorized FIX decisions enter a bounded repair. Each actual repair requires a fresh independent Blue review of the resulting artifact.
 - Standard and economic profiles retain two actual repair cycles or the lower contract limit. S-AES retains its independent adaptive protocol and finite shared budget, without a universal cycle ceiling.
 
-The Analyst remains mandatory in this conventional protocol revision. Model allocations remain profile-specific; this change makes no claim that a particular model caused prior failures or that role-count reduction equals compute savings.
+The Analyst function remains mandatory. For new runs the existing Overseer performs it when all Adaptive Role Consolidation checks pass; all other runs retain separate Analyst dispatch. Model allocations remain profile-specific; this change makes no claim that a particular model caused prior failures or that role-count reduction equals compute savings.
 
 ## Decision branches
 
@@ -76,4 +76,19 @@ The conventional recovery interfaces and their limitations are documented in [AE
 
 ## Scope of this protocol revision
 
-This revision preserves Analyst dispatch and profile-specific model allocations. Distributed infrastructure, automatic production deployment and live comparative benchmarking remain outside this revision. Evaluate correct routing and independent evidence alongside completed accepted deliverables, defects, human intervention, elapsed execution and actual measured cost; do not optimize for a passing label or number of agents.
+This revision preserves the registered Analyst for escalation and profile-specific model allocations. Distributed infrastructure, automatic production deployment and live comparative benchmarking remain outside this revision. Evaluate correct routing and independent evidence alongside completed accepted deliverables, defects, human intervention, elapsed execution and actual measured cost; do not optimize for a passing label or number of agents.
+
+## Adaptive Role Consolidation — proposed December 24 extension
+
+**Adaptive Role Consolidation (new runs only, decision before dispatch):** The Overseer must perform the read-only Analyst function itself when every condition below is affirmatively supported by scoped primary evidence; otherwise dispatch the registered Analyst. Do not use the number of files, deadline, model, quota or the owner's desire for simplicity as eligibility evidence.
+
+- Objective, requirements, constraints and preconditions are unambiguous; no material assumptions or known unknowns remain.
+- Scope is narrow, bounded and reversible (LOW risk, LIGHTWEIGHT pathway); no material security, safety, authorization, privacy, sensitive-data, financial, persistence, compatibility, migration or release impact.
+- Read-only evidence available to the existing Overseer is sufficient; no specialist expertise, command-assisted discovery, independent contract authorship or unavailable capability is required.
+- Acceptance criteria are objective, mapped to verification obligations; the owner authority, privacy boundary, writer scope, owner gates and budget are explicit and unchanged.
+
+The recovery checklist keys are `objective_unambiguous`, `narrow_reversible_low_risk`, `no_material_sensitive_impact`, `read_only_evidence_sufficient`, `no_specialist_or_separate_author_required`, `objective_acceptance`, and `authority_privacy_and_budget_clear`. Record each eligibility check as PASS, FAIL or UNKNOWN with rationale and evidence references, the routing decision and original request/input identity. Any FAIL/UNKNOWN, owner requirement for a separate Analyst, conflicting evidence, inaccessible inputs or a material change requires separate analysis (or stop if authority/evidence/role is unavailable). Before releasing Writer A, recheck eligibility and current inputs; if scope, risk or material assumptions change after contract acceptance, stop affected dispatch/writes, reconcile any active writer, preserve the contract/evidence and reopen analysis with the separate Analyst under supported recovery/owner authority. Do not reset budgets, alter owner gates or replay an uncertain writer.
+
+The same full Task Contract is required and attributed to its actual author: `OVERSEER_CONSOLIDATED` (analyst function performed; separate Analyst dispatch SKIPPED, not passed) or `SEPARATE_ANALYST`. Record actual Overseer identity and requested versus observed allocation with primary provenance (unknown stays unknown); never fabricate a child ID, Analyst output or independent assessment. No extra role or model call for consolidation. The Overseer remains read-only; Writer A/B, neutral fresh Red, actual-repair fresh Blue, adjudication and final audit remain unchanged. Contract authorship is not independent engineering review. Preserve original evidence and owner release authority. Recorded runs keep their original routing and bound bundle; do not retrofit active or historical runs.
+
+Recovery clients opt into `adaptive-v1` only at creation of a new protocol-3 run. The initial coordinator stage is `overseer_analysis`, never a dispatchable child. The existing coordinator resolves it atomically with evidence and an attributed contract or routes to Analyst. The old API default remains separate for compatibility. Bundled policy, role definitions and adapter must be adopted together. Old and in-flight records retain exact bundle identity. S-AES uses its own adaptive protocol and is unchanged.

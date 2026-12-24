@@ -132,6 +132,8 @@ edits or seals the journal. [S3, S5]
 | `WAIT_BACKOFF` | Preserve the recorded `not_before`; events do not refund attempts or shorten retry delay. |
 | Any blocked result or quarantined snapshot | Keep blocked and surface the reason in the authoritative status. |
 | `VERIFY_CAPTURED_OUTPUT` | Review the captured envelope through the existing recovery procedure. |
+| `OVERSEER_ANALYSIS`, `OVERSEER_ADJUDICATION`, `OVERSEER_AUDIT` | Refresh current status; existing Overseer acts through authorized coordinator transport only, not a specialist dispatch. |
+| `BLOCKED_ANALYSIS_ESCALATION` | Preserve the hold and contract history; no dispatch or release. |
 | `PREPARE_NEXT_STAGE` | Refresh current host state, then allow the Overseer to assess the next authorized step. |
 | `COMPLETE_EVIDENCE_CHAIN_UNRELEASED` | Report the completed evidence chain with release still separate. |
 

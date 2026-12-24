@@ -78,3 +78,7 @@ Do not substitute external-provider, bridge-backed, CLI-backed, dynamically inve
 ## Authority boundary
 
 Root agent transports the request, report and authorized primary evidence when necessary. AES Overseer has operational authority, adjudicates findings and performs the final audit. Reviewers own their findings and technical assessments; the Overseer may challenge them with evidence but may not erase dissent or force a passing result. Only explicit FIX decisions enter bounded remediation followed by fresh Blue. Missing mandatory evidence prevents both passing verdicts. Recorded AES-PROTOCOL-1/2 runs retain their original roles and routing.
+
+## Adaptive Role Consolidation
+
+For new conventional runs apply the bundled discipline: the existing Overseer performs the mandatory read-only Analyst function when every eligibility check is evidenced PASS; otherwise use the registered Analyst. The roster and allocation remain unchanged. Never dispense with a full attributed Task Contract, fresh independent Red or fresh Blue after repair, writer isolation, owner gates or privacy boundaries. Record the separate dispatch as skipped only when consolidated. Checkpoint-driven execution must bind the adaptive policy explicitly at run creation and use its recorded transition; existing records retain their original route.

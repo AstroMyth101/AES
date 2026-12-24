@@ -47,6 +47,15 @@ STAGES = {
 }
 V3_STAGES = {k: v for k, v in STAGES.items() if k not in {"auditor", "blue_initial"}}
 V3_COORDINATOR_STAGES = {"adjudication", "overseer_audit"}
+ADAPTIVE_ANALYSIS = "adaptive-v1"
+ANALYSIS_CHECKS = frozenset({
+    "objective_unambiguous", "narrow_reversible_low_risk",
+    "no_material_sensitive_impact", "read_only_evidence_sufficient",
+    "no_specialist_or_separate_author_required", "objective_acceptance",
+    "authority_privacy_and_budget_clear",
+})
+PRIVACY_FIELDS = frozenset({"destination_visibility", "audience", "permitted_content",
+                           "approved_attribution", "connector_limits"})
 WRITERS = {"implementer", "remediator_1", "remediator_2"}
 REQUIRED = {
     "analyst": {"task_contract"},
@@ -299,12 +308,15 @@ class Journal:
 
     def new_run(self, *, request, context, authority, roster, mode="synthetic",
                 max_attempts=10, max_stage_attempts=2, retry_delay=60,
-                require_allocation=False, protocol=CURRENT_PROTOCOL):
+                require_allocation=False, protocol=CURRENT_PROTOCOL, analysis_policy=None):
         _valid_context(context)
         _valid_authority(authority)
         require(authority["checkpoint_write"], "checkpoint writes not authorized")
         require(mode in {"synthetic", "host"}, "invalid evidence mode")
         require(protocol in SUPPORTED_PROTOCOLS, "unsupported AES protocol")
+        require(analysis_policy is None or
+                (type(analysis_policy) is str and analysis_policy == ADAPTIVE_ANALYSIS
+                 and protocol == CURRENT_PROTOCOL), "unsupported analysis policy")
         require(isinstance(request, str) and request.strip(), "empty owner request")
         require(type(max_attempts) is int and 1 <= max_attempts <= 100, "invalid budget")
         require(type(max_stage_attempts) is int and 1 <= max_stage_attempts <= 5,
@@ -336,6 +348,9 @@ class Journal:
             if protocol == CURRENT_PROTOCOL:
                 state.update(decisions={}, decision_history=[], authorized_fix_ids=[],
                              stage_skips=[], latest_review=None, audit_ref=None)
+            if analysis_policy == ADAPTIVE_ANALYSIS:
+                state.update(analysis_policy=analysis_policy, analysis_route=None,
+                             next_stage="overseer_analysis")
             state["request_ref"] = self._put(db, state, request.encode())
             state["roster_ref"] = self._put(db, state, canonical(roster))
             self._save(db, state, "RUN_CREATED")
@@ -499,6 +514,20 @@ class Journal:
             parts += ["TASK CONTRACT (verbatim serialized artifact)",
                       self._blob(db, state["contract_ref"]).decode()]
         if self._bounded_contract(state):
+            if state.get("analysis_policy") == ADAPTIVE_ANALYSIS:
+                author = None
+                if state["analysis_route"] == "OVERSEER_CONSOLIDATED":
+                    decision = json.loads(self._blob(db, state["analysis_decision_ref"]))
+                    author = decision["coordinator"]
+                elif "analyst" in state["sealed"]:
+                    author = state["attempts"][state["sealed"]["analyst"]]
+                parts += ["CONTRACT AUTHORSHIP (routing is not independent verification)",
+                          canonical({"route": state["analysis_route"],
+                                     "decision_ref": state.get("analysis_decision_ref"),
+                                     "contract_ref": state["contract_ref"],
+                                     "author": {k: author[k] for k in
+                                                ("agent_id", "requested", "observations")}
+                                               if author is not None else None}).decode()]
             parts += [state["protocol"], "REMEDIATION ROUTING (coordinator decisions, not proof of closure)",
                       canonical({"cycles_started": len(self._started_remediations(state)),
                                  "skips": state["remediation_skips"]}).decode()]
@@ -558,6 +587,7 @@ class Journal:
             require(expected_revision is None or state["revision"] == expected_revision,
                     "stale coordinator revision")
             self._control_matches(state, context)
+            require(not state.get("analysis_hold_ref"), "adaptive analysis requires re-contracting")
             require(stage == state["next_stage"] and stage in self._stage_roles(state), "stage order violation")
             require(state["active"] is None, "another stage owns the workspace")
             require(self.clock() >= state["not_before"], "retry backoff has not elapsed")
@@ -735,6 +765,123 @@ class Journal:
             state["coordinator_observations"].append(a)
             self._save(db, state, "COORDINATOR_PROVENANCE_RECORDED")
 
+    def resolve_analysis(self, run_id, *, checks, contract, receipt, current_context,
+                         authority, expected_revision, evidence=()):
+        """Record the existing Overseer's read-only contract decision, not a child launch.
+
+        A verified host receipt must bind the exact decision payload to its real
+        coordinator request ID. Local synthetic evidence never proves live behavior.
+        Any negative/unknown check routes to the separate Analyst, with no accepted
+        contract. A malformed or contradictory packet fails atomically.
+        """
+        require(type(expected_revision) is int, "coordinator revision required")
+        with self._connection(write=True) as db:
+            state = self._load(db, run_id)
+            self._authority(state, authority)
+            self._control_matches(state, current_context)
+            require(self._is_v3(state) and state.get("analysis_policy") == ADAPTIVE_ANALYSIS
+                    and state["next_stage"] == "overseer_analysis" and state["active"] is None
+                    and state["contract_ref"] is None and not state["attempts"],
+                    "not awaiting adaptive Overseer analysis")
+            require(state["revision"] == expected_revision, "stale coordinator revision")
+            require(db.execute("SELECT 1 FROM claims WHERE workspace=?",
+                               (current_context["workspace_id"],)).fetchone() is None,
+                    "workspace ownership is uncertain or another run is active")
+            require(not self._provenance_problem(state), "unresolved model provenance")
+            require(isinstance(checks, dict) and set(checks) == ANALYSIS_CHECKS,
+                    "complete eligibility checklist required")
+            for raw in evidence:
+                self._put(db, state, raw)
+            for key, row in checks.items():
+                require(isinstance(row, dict) and set(row) == {"status", "basis", "evidence_refs"}
+                        and row["status"] in ("PASS", "FAIL", "UNKNOWN")
+                        and isinstance(row["basis"], str) and row["basis"].strip()
+                        and isinstance(row["evidence_refs"], list)
+                        and all(isinstance(ref, str) and ref in state["evidence_refs"]
+                                for ref in row["evidence_refs"])
+                        and (row["status"] != "PASS" or row["evidence_refs"]),
+                        "invalid or unsupported eligibility check: " + key)
+            consolidated = all(row["status"] == "PASS" for row in checks.values())
+            if consolidated:
+                self._validate_contract(contract, v2=True, v3=True)
+                require(contract["risk_class"] == "LOW" and
+                        contract["assurance_pathway"] == "LIGHTWEIGHT" and
+                        not contract["known_unknowns"], "contract contradicts consolidation eligibility")
+                privacy = contract.get("privacy_boundary")
+                require(isinstance(privacy, dict) and PRIVACY_FIELDS.issubset(privacy)
+                        and all(isinstance(privacy[k], str) and privacy[k].strip()
+                                for k in PRIVACY_FIELDS)
+                        and privacy.get("unresolved_checks") == [],
+                        "explicit resolved privacy boundary required")
+                require(self._gates_open(contract, authority, "analyst"),
+                        "analysis owner gate closed")
+                exhausted = self._budget_problem(state, contract, 0)
+                require(exhausted is None, exhausted)
+            else:
+                require(contract is None, "separate Analyst must author the accepted contract")
+            require(isinstance(receipt, dict) and isinstance(receipt.get("request_id"), str)
+                    and receipt["request_id"].strip(), "coordinator request ID required")
+            binding = object_digest({"run_id": run_id, "revision": expected_revision,
+                                     "request_ref": state["request_ref"],
+                                     "context": current_context, "authority": authority,
+                                     "checks": checks, "contract": contract})
+            require(receipt.get("analysis_binding_sha256") == binding,
+                    "coordinator receipt does not bind the analysis decision")
+            requested = json.loads(self._blob(db, state["roster_ref"]))["aes-overseer"]
+            observation = {"attempt_id": receipt["request_id"], "agent_id": None,
+                           "receipts": [], "observations": [],
+                           "requested": {"model": requested["model"],
+                                         "reasoning_effort": requested["reasoning_effort"]}}
+            receipt_ref = self._receipt(db, state, observation, receipt, {"running", "completed"})
+            state["coordinator_observations"].append(observation)
+            require(not self._provenance_problem(state), "unresolved model provenance")
+            if state["require_allocation"]:
+                require(any(o["observed_model"] is not None and
+                            o["observed_reasoning_effort"] is not None
+                            for o in observation["observations"]),
+                        "mandatory runtime allocation is unknown")
+            route = "OVERSEER_CONSOLIDATED" if consolidated else "SEPARATE_ANALYST"
+            record = {"route": route, "checks": deepcopy(checks), "binding_sha256": binding,
+                      "request_ref": state["request_ref"], "context": deepcopy(current_context),
+                      "coordinator_receipt_ref": receipt_ref,
+                      "coordinator": observation, "contract_ref": None}
+            if consolidated:
+                state["contract_ref"] = self._put(db, state, canonical(contract))
+                record["contract_ref"] = state["contract_ref"]
+                state["stage_skips"].append({"stage": "analyst", "status": "SKIPPED",
+                                             "reason": "Read-only Analyst function performed by Overseer"})
+            state["analysis_route"] = route
+            state["analysis_decision_ref"] = self._put(db, state, canonical(record))
+            state["next_stage"] = "implementer" if consolidated else "analyst"
+            self._save(db, state, "ADAPTIVE_ANALYSIS_RECORDED")
+            return {"route": route, "decision_ref": state["analysis_decision_ref"]}
+
+    def hold_adaptive_analysis(self, run_id, *, reason, evidence, current_context,
+                               authority, expected_revision):
+        """Stop further dispatch on newly discovered disqualifying evidence.
+
+        Reconcile an active child first; never release its claim here. No in-place
+        re-contracting is supported; retain this journal and remaining limits.
+        Context drift already blocks dispatch and requires no rewrite.
+        """
+        require(type(expected_revision) is int and isinstance(reason, str) and reason.strip(),
+                "revision and escalation reason required")
+        with self._connection(write=True) as db:
+            state = self._load(db, run_id)
+            self._authority(state, authority)
+            self._control_matches(state, current_context)
+            require(state.get("analysis_route") == "OVERSEER_CONSOLIDATED"
+                    and state["next_stage"] is not None and state["active"] is None
+                    and not state.get("analysis_hold_ref"), "not a holdable consolidated run")
+            require(state["revision"] == expected_revision, "stale coordinator revision")
+            refs = [self._put(db, state, raw) for raw in evidence]
+            require(refs, "escalation requires evidence")
+            state["analysis_hold_ref"] = self._put(db, state, canonical({
+                "reason": reason, "evidence_refs": refs, "contract_ref": state["contract_ref"],
+                "context": current_context, "reserved": state["budget"]["reserved"],
+                "remediation_cycles_started": len(self._started_remediations(state))}))
+            self._save(db, state, "ADAPTIVE_ANALYSIS_HELD")
+
     def _artifact_json(self, db, a, name):
         require(name in a["artifacts"], f"missing mandatory artifact: {name}")
         try:
@@ -854,6 +1001,15 @@ class Journal:
                             o["observed_reasoning_effort"] is not None for o in a["observations"]),
                         "mandatory runtime allocation is unknown")
             stage = a["stage"]
+            if state.get("analysis_policy") == ADAPTIVE_ANALYSIS:
+                coordinator_ids = {o["agent_id"] for o in state["coordinator_observations"]}
+                require(a["agent_id"] not in coordinator_ids,
+                        "specialist cannot reuse the actual coordinator identity")
+                if stage == "red" or stage.startswith("blue"):
+                    require(all(other["agent_id"] != a["agent_id"]
+                                for key, other in state["attempts"].items()
+                                if key != attempt_id),
+                            "reviewer must have a fresh independent child identity")
             contract = self._contract(db, state)
             if stage == "analyst":
                 contract = self._artifact_json(db, a, "task_contract")
@@ -1034,6 +1190,7 @@ class Journal:
             state = self._load(db, run_id)
             self._authority(state, authority)
             self._control_matches(state, current_context)
+            require(not state.get("analysis_hold_ref"), "adaptive analysis requires re-contracting")
             require(self._is_v3(state) and state["next_stage"] == "adjudication" and
                     state["active"] is None, "not awaiting Protocol 3 adjudication")
             require(state["revision"] == expected_revision, "stale coordinator revision")
@@ -1091,6 +1248,7 @@ class Journal:
             state = self._load(db, run_id)
             self._authority(state, authority)
             self._control_matches(state, current_context)
+            require(not state.get("analysis_hold_ref"), "adaptive analysis requires re-contracting")
             require(self._is_v3(state) and state["next_stage"] == "overseer_audit" and
                     state["active"] is None, "not awaiting Overseer audit")
             require(state["revision"] == expected_revision, "stale coordinator revision")
@@ -1107,6 +1265,10 @@ class Journal:
                         "audit duty missing: " + field)
             require(audit_record.get("finding_dispositions") == state["decisions"],
                     "audit does not preserve finding dispositions")
+            if state.get("analysis_policy") == ADAPTIVE_ANALYSIS:
+                require(audit_record.get("analysis_route") == state["analysis_route"]
+                        and audit_record.get("analysis_decision_ref") == state["analysis_decision_ref"],
+                        "audit does not preserve analysis provenance")
             audit_ref = self._put(db, state, canonical(audit_record))
             report_ref = self._put(db, state, report)
             attempt = {"artifacts": {"audit_record": audit_ref}, "report_ref": report_ref}
@@ -1165,6 +1327,11 @@ class Journal:
                 result.update(protocol=state["protocol"],
                               remediation_cycles_started=len(self._started_remediations(state)),
                               remediation_skips=deepcopy(state["remediation_skips"]))
+            if state.get("analysis_policy") == ADAPTIVE_ANALYSIS:
+                result.update(analysis_policy=ADAPTIVE_ANALYSIS,
+                              analysis_route=state["analysis_route"],
+                              analysis_decision_ref=state.get("analysis_decision_ref"),
+                              stage_skips=deepcopy(state["stage_skips"]))
             if db.execute("SELECT snapshot_only FROM meta").fetchone()[0]:
                 return result | {"action": "QUARANTINED_SNAPSHOT"}
             try:
@@ -1187,11 +1354,14 @@ class Journal:
                     action = "QUERY_EXISTING_CHILD"
                 return result | {"action": action, "attempt_id": a["attempt_id"],
                                  "agent_id": a["agent_id"]}
+            if state.get("analysis_hold_ref"):
+                return result | {"action": "BLOCKED_ANALYSIS_ESCALATION",
+                                 "analysis_hold_ref": state["analysis_hold_ref"]}
             if state["next_stage"] is None:
                 return result | {"action": "COMPLETE_EVIDENCE_CHAIN_UNRELEASED"}
             try:
                 self._authority(state, authority, dispatch=not (self._is_v3(state) and
-                                state["next_stage"] in V3_COORDINATOR_STAGES), stage=state["next_stage"],
+                                state["next_stage"] in (V3_COORDINATOR_STAGES | {"overseer_analysis"})), stage=state["next_stage"],
                                 write_intent=self._bounded_contract(state) and state["next_stage"] in REMEDIATORS)
                 contract = self._contract(db, state)
                 if contract:
@@ -1214,6 +1384,8 @@ class Journal:
                         blocked["undispatched_repair_skip_available"] = True
                         blocked["repair_denial"] = denial
                 return blocked
+            if state.get("analysis_policy") == ADAPTIVE_ANALYSIS and state["next_stage"] == "overseer_analysis":
+                return result | {"action": "OVERSEER_ANALYSIS"}
             if self._is_v3(state) and state["next_stage"] in V3_COORDINATOR_STAGES:
                 return result | {"action": "OVERSEER_ADJUDICATION" if state["next_stage"] == "adjudication"
                                  else "OVERSEER_AUDIT", "stage_skips": deepcopy(state["stage_skips"])}

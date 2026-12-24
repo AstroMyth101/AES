@@ -187,3 +187,15 @@ request/child reconciliation; real model metadata semantics; preservation of
 read-only and storage scopes; account-wide budget controls; an end-to-end
 interruption/restore with a harmless project; and unaltered technical-report
 transport. Application of the reference extension does not establish those capabilities. The owner waived additional tests for application; no live or paid validation was performed, and no independent technical verdict is claimed. Do not launch validation agents or tests without a new instruction authorizing them.
+
+### Adaptive analysis transport
+
+For new opt-in Protocol 3 records, handle OVERSEER_ANALYSIS locally with the
+existing Overseer, never by submitting a specialist intent. The trusted host
+adapter must bind the actual coordinator identity, allocation and exact decision
+digest to its receipt and verify that binding through its receipt verifier.
+The coordinator transport must record the decision before either writer can be
+prepared, persist the journal through the existing authorized mechanism, and
+re-read after interruption instead of replaying a child. See README for the
+payload and hold behavior. Do not widen shell, connector or publication access;
+a missing verifier, identity, evidence, or isolation capability is a blocker.

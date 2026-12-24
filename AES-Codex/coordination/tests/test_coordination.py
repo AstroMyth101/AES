@@ -89,7 +89,8 @@ class CoordinationChecks(unittest.TestCase):
     def test_blocked_quarantined_and_backoff_statuses_stay_blocked(self):
         self.store.ingest(event(kind="owner_decision"))
         for action in ("BLOCKED_PERMISSION", "BLOCKED_BUDGET", "BLOCKED_INPUT_DRIFT",
-                       "BLOCKED_PROVENANCE_MISMATCH", "QUARANTINED_SNAPSHOT"):
+                       "BLOCKED_PROVENANCE_MISMATCH", "QUARANTINED_SNAPSHOT",
+                       "BLOCKED_ANALYSIS_ESCALATION"):
             self.assertEqual(self.plan(status(action))["advisory_action"], "KEEP_BLOCKED")
         result = self.plan(status("WAIT_BACKOFF", not_before=1807272060))
         self.assertEqual(result["advisory_action"], "WAIT_FOR_RECOVERY_BACKOFF")
@@ -97,7 +98,8 @@ class CoordinationChecks(unittest.TestCase):
 
     def test_positive_status_does_not_supply_dispatch_or_release(self):
         for action in ("PREPARE_NEXT_STAGE", "VERIFY_CAPTURED_OUTPUT",
-                       "COMPLETE_EVIDENCE_CHAIN_UNRELEASED"):
+                       "COMPLETE_EVIDENCE_CHAIN_UNRELEASED", "OVERSEER_ANALYSIS",
+                       "OVERSEER_ADJUDICATION", "OVERSEER_AUDIT"):
             result = self.plan(status(action))
             self.assertFalse(result["dispatch_authorized"])
             self.assertFalse(result["release_authorized"])

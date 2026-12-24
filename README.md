@@ -44,7 +44,7 @@ Invoke `$s-aes` or explicitly request S-AES. The [self-contained skill](S-AES/.a
 
 New conventional engagements use **AES-PROTOCOL-3**. The existing Overseer adjudicates findings and performs final audit; it does not spawn a separate Auditor. A completed Red review with zero findings skips Remediator and Blue. An authorized FIX decision enters bounded repair followed by fresh independent Blue. Incomplete review or missing mandatory evidence cannot produce a pass.
 
-The [protocol-3 operation and migration guide](docs/PROTOCOL-3.md) describes the decision branches, evidence requirements and the approved no-FIX policy for nonblocking findings. The Analyst remains part of the conventional workflow. Existing AES-PROTOCOL-1/2 checkpoint records keep their original protocol, allocation, evidence and routing.
+The [protocol-3 operation and migration guide](docs/PROTOCOL-3.md) describes the decision branches, evidence requirements and the approved no-FIX policy for nonblocking findings. The Analyst function is mandatory; new conventional runs consolidate it into the existing read-only Overseer only when the documented eligibility checks all pass. Otherwise dispatch the separate Analyst. Existing bound runs retain their original routing. Existing AES-PROTOCOL-1/2 checkpoint records keep their original protocol, allocation, evidence and routing.
 
 ## Checkpoints and recovery
 

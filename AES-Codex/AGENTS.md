@@ -21,3 +21,7 @@ When the owner invokes `$aes-codex`, says “use AES-Codex”, or requests the A
 - Reuse intact sealed evidence only for valid inputs. Preserve findings, verification gaps, fresh reviewer context, two remediation rounds, and attempt budgets. A sealed checkpoint is not engineering certification or release permission.
 - If required host capabilities are absent, report the specific recovery limitation. No runtime receipt verifier, remote checkpoint store or distributed fence is implicitly provided. Snapshot exports remain quarantined.
 - Checkpoint inspection never authorizes an agent run, tests, quota resets, project mutation or external release actions. Honor current owner restrictions before any such action.
+
+## Adaptive Role Consolidation
+
+For new conventional runs apply the bundled discipline: the existing Overseer performs the mandatory read-only Analyst function when every eligibility check is evidenced PASS; otherwise use the registered Analyst. The roster and allocation remain unchanged. Never dispense with a full attributed Task Contract, fresh independent Red or fresh Blue after repair, writer isolation, owner gates or privacy boundaries. Record the separate dispatch as skipped only when consolidated. Checkpoint-driven execution must bind the adaptive policy explicitly at run creation and use its recorded transition; existing records retain their original route.

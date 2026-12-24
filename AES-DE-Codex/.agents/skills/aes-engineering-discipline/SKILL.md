@@ -54,11 +54,22 @@ No stage may erase an earlier stage's material evidence.
 
 ### Assurance pathway
 
-- **LIGHTWEIGHT (LOW only):** small, reversible and narrowly scoped, with no material impact on security, authorization, sensitive data, money, persistence, compatibility or releases. Keep a compact contract and one evidence chain. Independent Red and Overseer audit still run; Blue runs after an actual repair. The Analyst remains part of this conventional profile. One targeted check can satisfy multiple obligations when its evidence genuinely covers them.
+- **LIGHTWEIGHT (LOW only):** small, reversible and narrowly scoped, with no material impact on security, authorization, sensitive data, money, persistence, compatibility or releases. Keep a compact contract and one evidence chain. Independent Red and Overseer audit still run; Blue runs after an actual repair. The Analyst function remains mandatory; a separate Analyst dispatch is conditional under Adaptive Role Consolidation below. One targeted check can satisfy multiple obligations when its evidence genuinely covers them.
 - **STANDARD (LOW or MODERATE):** contract traceability, relevant integration or entry-point checks, and regression evidence against affected invariants.
 - **ENHANCED (HIGH or CRITICAL):** explicit evidence for hazardous or irreversible paths, representative runtime and failure/recovery checks as applicable, independent scrutiny of the checks, and all existing owner/security/release gates. No evidence waiver.
 
 Select the pathway by the highest credible impact, not by model, time pressure or a desired verdict. Uncertainty about a material consequence bars LIGHTWEIGHT. A material scope, risk or budget change requires recording the reason and reopening the contract before further writes. Changes to owner objectives, authority, or explicit limits require owner direction. Ordinary non-AES work may use proportionate independent evidence without launching AES; this is not an exemption from existing mandatory gates.
+
+**Adaptive Role Consolidation (new runs only, decision before dispatch):** The Overseer must perform the read-only Analyst function itself when every condition below is affirmatively supported by scoped primary evidence; otherwise dispatch the registered Analyst. Do not use the number of files, deadline, model, quota or the owner's desire for simplicity as eligibility evidence.
+
+- Objective, requirements, constraints and preconditions are unambiguous; no material assumptions or known unknowns remain.
+- Scope is narrow, bounded and reversible (LOW risk, LIGHTWEIGHT pathway); no material security, safety, authorization, privacy, sensitive-data, financial, persistence, compatibility, migration or release impact.
+- Read-only evidence available to the existing Overseer is sufficient; no specialist expertise, command-assisted discovery, independent contract authorship or unavailable capability is required.
+- Acceptance criteria are objective, mapped to verification obligations; the owner authority, privacy boundary, writer scope, owner gates and budget are explicit and unchanged.
+
+The recovery checklist keys are `objective_unambiguous`, `narrow_reversible_low_risk`, `no_material_sensitive_impact`, `read_only_evidence_sufficient`, `no_specialist_or_separate_author_required`, `objective_acceptance`, and `authority_privacy_and_budget_clear`. Record each eligibility check as PASS, FAIL or UNKNOWN with rationale and evidence references, the routing decision and original request/input identity. Any FAIL/UNKNOWN, owner requirement for a separate Analyst, conflicting evidence, inaccessible inputs or a material change requires separate analysis (or stop if authority/evidence/role is unavailable). Before releasing Writer A, recheck eligibility and current inputs; if scope, risk or material assumptions change after contract acceptance, stop affected dispatch/writes, reconcile any active writer, preserve the contract/evidence and reopen analysis with the separate Analyst under supported recovery/owner authority. Do not reset budgets, alter owner gates or replay an uncertain writer.
+
+The same full Task Contract is required and attributed to its actual author: `OVERSEER_CONSOLIDATED` (analyst function performed; separate Analyst dispatch SKIPPED, not passed) or `SEPARATE_ANALYST`. Record actual Overseer identity and requested versus observed allocation with primary provenance (unknown stays unknown); never fabricate a child ID, Analyst output or independent assessment. No extra role or model call for consolidation. The Overseer remains read-only; Writer A/B, neutral fresh Red, actual-repair fresh Blue, adjudication and final audit remain unchanged. Contract authorship is not independent engineering review. Preserve original evidence and owner release authority. Recorded runs keep their original routing and bound bundle; do not retrofit active or historical runs.
 
 ## 3. Task Contract
 
@@ -136,7 +147,7 @@ After mutation: inspect resulting state/diff; account for every material change;
 - AES Red Reviewer: READ ONLY.
 - AES Remediator: WRITER B.
 - AES Blue Reviewer: READ ONLY.
-- AES Overseer: orchestration, adjudication and read-only final audit; no engineering mutation.
+- AES Overseer: read-only consolidated analysis when eligible, orchestration, adjudication and read-only final audit; no engineering mutation.
 - AES Auditor: legacy role for recorded AES-PROTOCOL-1/2 runs only.
 
 Implementer and Remediator must never concurrently own shared mutable state.

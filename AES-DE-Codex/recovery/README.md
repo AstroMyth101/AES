@@ -90,8 +90,9 @@ silently continue while claiming durability.
 
 ## Protocol 3 review and closeout
 
-New runs use six configured roles, with three specialist dispatches on a clean
-path: Analyst, Implementer and Red. The existing Overseer adjudicates and audits;
+New runs use six configured roles, with two specialist dispatches on an eligible
+consolidated clean path (Implementer and Red), or three on the separate path
+(Analyst, Implementer and Red). The existing Overseer adjudicates and audits;
 no second Overseer or standalone Auditor is launched for closeout.
 
 Red and Blue provide a review_summary with status COMPLETE, BLOCKED or
@@ -189,3 +190,70 @@ python3 -B run_checks.py
 ~~~
 
 The synthetic legacy fixtures are adapted from Apache-2.0 AES source, with their license retained. They test legacy protocol compatibility with the derived profile roster; they are not original historical run records.
+
+## Adaptive analysis opt-in (new Protocol 3 runs)
+
+The updated coordinator explicitly passes `analysis_policy="adaptive-v1"` to
+`Journal.new_run` only for a new, manifest-bound Protocol 3 run. Calls omitting it
+retain the existing separate Analyst behavior; Protocol 1/2 reject the opt-in.
+Never change a stored run's policy or load it under a different bound bundle.
+
+`plan` returns `OVERSEER_ANALYSIS`. This is a coordinator action, not a child
+dispatch. Through the existing authorized checkpoint transport call
+`resolve_analysis(run_id, checks=..., contract=..., receipt=...,
+current_context=..., authority=..., expected_revision=..., evidence=...)`.
+Use the exact keys in `ANALYSIS_CHECKS`; each row is
+`{"status":"PASS|FAIL|UNKNOWN","basis":"reason","evidence_refs":["sha256"]}`.
+Every PASS must cite actual evidence (supply bytes via evidence); negative or
+unknown checks require a reason. The journal checks structure and binding, not
+the truth or sufficiency of the assessment. The seven checks correspond to the
+bundled doctrine. An owner-required separate Analyst makes
+`no_specialist_or_separate_author_required` FAIL. Any non-PASS routes to Analyst
+with contract=None. All PASS requires a valid LOW/LIGHTWEIGHT contract, no known
+unknowns, open analyst gates and explicit `privacy_boundary` with nonempty
+destination_visibility, audience, permitted_content, approved_attribution,
+connector_limits and unresolved_checks=[].
+
+The receipt must be from the actual existing Overseer (running or completed),
+with actual coordinator request/agent IDs, requested versus observed runtime
+allocation and `analysis_binding_sha256` equal to object_digest of the following
+mapping (canonical JSON as implemented by the journal):
+
+```python
+{
+    "run_id": run_id, "revision": expected_revision,
+    "request_ref": state["request_ref"], "context": current_context,
+    "authority": authority, "checks": checks, "contract": contract,
+}
+```
+
+A live receipt verifier must independently attest the role, runtime identity,
+decision binding and actual allocation, not accept a coordinator-generated JSON
+label as proof. Missing verifier blocks host acceptance; mismatch blocks, and
+unknown allocation is retained unless mandatory allocation requires it to block.
+A synthetic receipt only qualifies the synthetic test domain.
+
+The atomic transition preserves the checks, contract bytes/hash, primary evidence
+refs, actual coordinator receipt and provenance. Consolidation records a skipped
+Analyst dispatch (not sealed or passed), reserves zero child attempts, and routes
+to Implementer. Separate analysis routes to the actual Analyst; the accepted
+contract is sealed by the existing Analyst path. The roster and model pins are
+unchanged. Red and post-repair Blue remain independent fresh children; reusing
+a coordinator or prior child identity cannot seal independent review. Reopening
+the database returns the recorded route, not permission to replay; stale
+revisions, changed inputs, unauthorized writes and other workspace claims block.
+
+Recheck before dispatch. If disqualifying evidence appears after acceptance,
+stop affected work. For unchanged bound inputs, reconcile active ownership first
+then call `hold_adaptive_analysis` with attributable reason, evidence bytes,
+current authority/context and revision; further dispatch and audit are blocked.
+Changed material inputs already block on drift. The current journal does not
+support in-place contract revisions: preserve old evidence, budget consumed and
+remaining limits; obtain any necessary owner authorization and link a new
+separate-analysis run using remaining authority/budget. Do not reset caps or
+quietly relabel a run. No algorithm here can prove a host's independent execution,
+and neither a route nor an audit grants release authority.
+
+For adaptive-policy runs the final structured audit must explicitly retain the
+recorded `analysis_route` and `analysis_decision_ref`; these attest attribution,
+not independent engineering review.
