@@ -98,6 +98,16 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _stream_digest(stream):
+    """Hash a file or SQLite blob and count exactly the bytes hashed."""
+    checksum = hashlib.sha256()
+    size = 0
+    while chunk := stream.read(256 * 1024):
+        checksum.update(chunk)
+        size += len(chunk)
+    return checksum.hexdigest(), size
+
+
 def object_digest(value):
     return digest(canonical(value))
 
@@ -138,17 +148,18 @@ def snapshot_directory(root):
         require(relative != ".git" and not relative.startswith(".git/"),
                 "use a Git-aware production snapshot adapter for repositories")
         info = p.stat()
-        if p.is_dir():
+        if stat.S_ISDIR(info.st_mode):
             entries.append({"path": relative, "kind": "directory"})
             continue
         require(stat.S_ISREG(info.st_mode), "special filesystem entry unsupported")
         require(info.st_nlink == 1, "hardlinks require a production snapshot adapter")
-        data = p.read_bytes()
+        with p.open("rb") as stream:
+            sha, _ = _stream_digest(stream)
         after = p.stat()
         require((info.st_size, info.st_mtime_ns, info.st_ino) ==
                 (after.st_size, after.st_mtime_ns, after.st_ino),
                 "workspace changed during inspection")
-        entries.append({"path": relative, "kind": "file", "sha256": digest(data),
+        entries.append({"path": relative, "kind": "file", "sha256": sha,
                         "mode": stat.S_IMODE(info.st_mode)})
     return {"root": str(root), "entries": entries, "sha256": object_digest(entries)}
 
@@ -241,9 +252,10 @@ class Journal:
         state = json.loads(row["body"])
         require(state.get("schema") == SCHEMA, "unsupported run schema")
         previous = "0" * 64
+        # Each event carries a full state. Only retain the last one for comparison.
+        seq = 0
         events = db.execute("SELECT seq,body,sha FROM events WHERE run_id=? ORDER BY seq",
-                            (run_id,)).fetchall()
-        require(bool(events), "missing event history")
+                            (run_id,))
         for seq, event in enumerate(events, 1):
             body = json.loads(event["body"])
             require(event["seq"] == seq and body["previous"] == previous and
@@ -251,10 +263,11 @@ class Journal:
                     "event order or chain mismatch")
             require(object_digest(body) == event["sha"], "event checksum mismatch")
             previous = event["sha"]
-        require(body["state"] == state and state["revision"] == len(events),
+        require(seq > 0, "missing event history")
+        require(body["state"] == state and state["revision"] == seq,
                 "materialized state differs from committed history")
         for sha in state["evidence_refs"]:
-            self._blob(db, sha)
+            self._verify_blob(db, sha)
         active = state["active"]
         claim = db.execute("SELECT * FROM claims WHERE workspace=?",
                            (state["context"]["workspace_id"],)).fetchone()
@@ -277,9 +290,18 @@ class Journal:
         body = canonical(state).decode()
         db.execute("INSERT INTO runs VALUES(?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",
                    (state["run_id"], body))
+        encoded = canonical(event)
         db.execute("INSERT INTO events VALUES(?,?,?,?)",
-                   (state["run_id"], state["revision"], canonical(event).decode(),
-                    object_digest(event)))
+                   (state["run_id"], state["revision"], encoded.decode(), digest(encoded)))
+
+    @staticmethod
+    def _verify_blob(db, sha):
+        row = db.execute("SELECT rowid FROM blobs WHERE sha=? AND typeof(data)='blob'",
+                         (sha,)).fetchone()
+        require(row is not None, "missing or corrupt evidence blob")
+        with db.blobopen("blobs", "data", row[0], readonly=True) as stream:
+            actual, _ = _stream_digest(stream)
+        require(actual == sha, "missing or corrupt evidence blob")
 
     @staticmethod
     def _blob(db, sha):
@@ -955,7 +977,7 @@ class Journal:
                 require(bool(item["evidence"]), "verified claim lacks evidence")
             for sha in item["evidence"]:
                 require(sha in state["evidence_refs"], "verification references unknown evidence")
-                self._blob(db, sha)
+                self._verify_blob(db, sha)
         return ledger
 
     def _add_findings(self, state, findings, contract):
@@ -1432,6 +1454,7 @@ class Journal:
                 os.fsync(directory_fd)
             finally:
                 os.close(directory_fd)
-        data = destination.read_bytes()
-        return {"schema": SCHEMA, "sha256": digest(data), "size_bytes": len(data),
+        with destination.open("rb") as stream:
+            sha, size = _stream_digest(stream)
+        return {"schema": SCHEMA, "sha256": sha, "size_bytes": size,
                 "snapshot_only": True, "remote_durability": "NOT ESTABLISHED"}
