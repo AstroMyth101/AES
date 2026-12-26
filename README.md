@@ -58,6 +58,8 @@ The opt-in [coordination observations](AES-Codex/coordination/README.md) compani
 
 With Python 3.11 or later, run `python -B scripts/check.py` from the repository root. It checks shared bundle consistency, role configuration syntax, protocol-3 routing, historical recovery behavior, coordination and S-AES dispatch. It makes no model calls and does not certify a live host.
 
+The Offline checks workflow runs on pull requests, pushes to `main`, and tags. A new run for the same pull request cancels its previous check. For a branch without a pull request, run the command above locally or start Offline checks manually in Actions.
+
 The pure policy lives in `core/policy.py`. After changing shared source, run `python -B scripts/sync_profile_code.py`; the check command detects drift in the generated portable bundles. Historical fixtures are excluded from generation.
 
 ## License
